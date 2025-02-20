@@ -1,7 +1,12 @@
 plugins {
     id("com.android.application")
-    id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("org.jetbrains.kotlin.android") version "1.8.22"
+
+
+    // Agregar Google Services en el nivel del módulo
+    id("com.google.gms.google-services") version "4.4.2" apply false
+
+    // El plugin de Flutter debe ir al final
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -11,12 +16,12 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+        jvmTarget = "17"
     }
 
     defaultConfig {
@@ -24,7 +29,7 @@ android {
         applicationId = "com.example.uapa_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 23
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -38,6 +43,16 @@ android {
         }
     }
 }
+
+dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:32.7.3")) // Compatible con Kotlin 1.8.22
+
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+}
+
+
 
 flutter {
     source = "../.."

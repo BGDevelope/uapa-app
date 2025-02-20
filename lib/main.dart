@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
 import 'package:uapa_app/screens/pageView/onboarding_screen.dart';
 import 'package:uapa_app/screens/register_screen.dart';
@@ -35,6 +36,7 @@ class OrtoMindApp extends StatelessWidget {
         // Rutas de login y registro
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
+        '/home': (context) => const HomeScreen(), // Pantalla principal
       },
     );
   }
