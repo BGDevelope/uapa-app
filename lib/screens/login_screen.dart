@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:uapa_app/screens/archive/database.dart'; // Importamos la base de datos
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
-import 'package:uapa_app/screens/archive/database.dart';
-
-
-/// Simulación de Base de Datos en memoria (Compartida con RegisterScreen)
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,11 +18,21 @@ class _LoginScreenState extends State<LoginScreen> {
   String _passwordError = '';
   bool _isLoading = false;
 
+  @override
+  void initState() {
+    super.initState();
+    loadDatabase(); // Cargar la base de datos al abrir la app
+  }
+
   /// Método para validar el inicio de sesión
   void _login() async {
     setState(() {
-      _emailError = _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
-      _passwordError = _passwordController.text.isEmpty ? 'La contraseña es obligatoria' : '';
+      _emailError =
+          _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
+      _passwordError =
+          _passwordController.text.isEmpty
+              ? 'La contraseña es obligatoria'
+              : '';
     });
 
     if (_emailError.isEmpty && _passwordError.isEmpty) {
@@ -45,7 +53,15 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       if (user.isNotEmpty && user['password'] == _passwordController.text) {
-        _showSuccessSnackbar();
+        _saveUserSession(user['email']); // Guardamos la sesión del usuario
+
+        if (user['isFirstTime'] == true) {
+          // Si es la primera vez, lo enviamos al test de nivel
+          Navigator.pushReplacementNamed(context, '/level_test');
+        } else {
+          // Si ya ha iniciado sesión antes, lo llevamos al home
+          Navigator.pushReplacementNamed(context, '/home');
+        }
       } else {
         setState(() {
           _emailError = user.isEmpty ? 'Correo no registrado' : '';
@@ -55,7 +71,16 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Método que muestra el SnackBar y redirige a la pantalla principal
+  /// Guardar sesión del usuario en `SharedPreferences`
+  Future<void> _saveUserSession(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setString(
+      'loggedInUser',
+      email,
+    ); // Guardamos el correo del usuario logueado
+  }
+
+  /// Método que muestra el SnackBar y redirige a la pantalla principal o test de nivel
   void _showSuccessSnackbar() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -83,12 +108,6 @@ class _LoginScreenState extends State<LoginScreen> {
         duration: const Duration(seconds: 2),
       ),
     );
-
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/home');
-      }
-    });
   }
 
   @override
@@ -138,8 +157,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: 'Correo Electrónico',
                           prefixIcon: const Icon(Icons.email),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
                         ),
                         keyboardType: TextInputType.emailAddress,
                       ),
@@ -149,8 +171,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
                           prefixIcon: const Icon(Icons.lock),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          errorText:
+                              _passwordError.isNotEmpty ? _passwordError : null,
                         ),
                         obscureText: true,
                       ),
@@ -159,24 +184,42 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: _isLoading ? null : _login,
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size(double.infinity, 50),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          backgroundColor: const Color.fromARGB(255, 218, 159, 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          backgroundColor: const Color.fromARGB(
+                            255,
+                            218,
+                            159,
+                            12,
+                          ),
                           foregroundColor: Colors.white,
                         ),
-                        child: _isLoading
-                            ? const CircularProgressIndicator(color: Color.fromARGB(255, 180, 133, 4), strokeWidth: 4)
-                            : const Text('Iniciar Sesión', style: TextStyle(fontSize: 18)),
+                        child:
+                            _isLoading
+                                ? const CircularProgressIndicator(
+                                  color: Color.fromARGB(255, 180, 133, 4),
+                                  strokeWidth: 4,
+                                )
+                                : const Text(
+                                  'Iniciar Sesión',
+                                  style: TextStyle(fontSize: 18),
+                                ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () {
-                                Navigator.pushNamed(context, '/register');
-                              },
+                        onPressed:
+                            _isLoading
+                                ? null
+                                : () {
+                                  Navigator.pushNamed(context, '/register');
+                                },
                         child: const Text(
                           '¿No tienes cuenta? Regístrate',
-                          style: TextStyle(color: Color.fromARGB(255, 6, 59, 84), fontSize: 16),
+                          style: TextStyle(
+                            color: Color.fromARGB(255, 6, 59, 84),
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                     ],

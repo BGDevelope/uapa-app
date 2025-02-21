@@ -3,6 +3,7 @@ import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
 import 'package:uapa_app/screens/pageView/onboarding_screen.dart';
 import 'package:uapa_app/screens/register_screen.dart';
+import 'package:uapa_app/screens/tests/level_test_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
 
 void main() {
@@ -37,6 +38,7 @@ class OrtoMindApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
         '/home': (context) => const HomeScreen(), // Pantalla principal
+        '/level_test': (context) => const LevelTestScreen(), // Nueva ruta
       },
     );
   }

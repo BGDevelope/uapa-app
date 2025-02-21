@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 
-
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -14,7 +13,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   String _nameError = '';
   String _emailError = '';
@@ -27,21 +27,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool isValid = true;
 
     setState(() {
-      _nameError = _nameController.text.isEmpty ? 'El nombre es obligatorio' : '';
+      _nameError =
+          _nameController.text.isEmpty ? 'El nombre es obligatorio' : '';
       _emailError = _validateEmail(_emailController.text);
       _passwordError = _validatePassword(_passwordController.text);
-      _confirmPasswordError = _passwordController.text != _confirmPasswordController.text
-          ? 'Las contraseñas no coinciden'
-          : '';
+      _confirmPasswordError =
+          _passwordController.text != _confirmPasswordController.text
+              ? 'Las contraseñas no coinciden'
+              : '';
     });
 
-    return _nameError.isEmpty && _emailError.isEmpty && _passwordError.isEmpty && _confirmPasswordError.isEmpty;
+    return _nameError.isEmpty &&
+        _emailError.isEmpty &&
+        _passwordError.isEmpty &&
+        _confirmPasswordError.isEmpty;
   }
 
   /// Valida el formato del correo electrónico
   String _validateEmail(String email) {
     if (email.isEmpty) return 'El correo es obligatorio';
-    if (!RegExp(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$").hasMatch(email)) {
+    if (!RegExp(
+      r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$",
+    ).hasMatch(email)) {
       return 'Correo no válido';
     }
     if (fakeDatabase.any((user) => user['email'] == email)) {
@@ -58,6 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   /// Método que simula el proceso de registro con un loader y alerta de éxito
+  /// Método para registrar usuario y guardarlo
   void _register() async {
     if (_validateFields()) {
       setState(() {
@@ -66,14 +74,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       await Future.delayed(const Duration(seconds: 2));
 
-      setState(() {
-        _isLoading = false;
-      });
-
       fakeDatabase.add({
         'name': _nameController.text.trim(),
         'email': _emailController.text.trim(),
         'password': _passwordController.text,
+        'isFirstTime':
+            true, // Indica que el usuario debe hacer el test de nivel
+        'userLevel': '', // Se asignará después del test
+      });
+
+      await saveDatabase(); // Guardar en almacenamiento local
+
+      setState(() {
+        _isLoading = false;
       });
 
       _showSuccessSnackbar();
@@ -86,7 +99,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle, color: Color.fromARGB(255, 255, 255, 255), size: 24),
+            const Icon(
+              Icons.check_circle,
+              color: Color.fromARGB(255, 255, 255, 255),
+              size: 24,
+            ),
             const SizedBox(width: 8),
             const Text(
               "Cuenta registrada correctamente",
@@ -97,7 +114,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onTap: () {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
               },
-              child: const Icon(Icons.close, color: Color.fromARGB(255, 255, 255, 255)),
+              child: const Icon(
+                Icons.close,
+                color: Color.fromARGB(255, 255, 255, 255),
+              ),
             ),
           ],
         ),
@@ -163,7 +183,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: 'Nombre Completo',
                           prefixIcon: const Icon(Icons.person),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           errorText: _nameError.isNotEmpty ? _nameError : null,
                         ),
                         onChanged: (value) => _validateFields(),
@@ -174,8 +196,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: 'Correo Electrónico',
                           prefixIcon: const Icon(Icons.email),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
                         ),
                         keyboardType: TextInputType.emailAddress,
                         onChanged: (value) => _validateFields(),
@@ -186,8 +211,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
                           prefixIcon: const Icon(Icons.lock),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          errorText:
+                              _passwordError.isNotEmpty ? _passwordError : null,
                         ),
                         obscureText: true,
                         onChanged: (value) => _validateFields(),
@@ -198,8 +226,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: 'Confirmar Contraseña',
                           prefixIcon: const Icon(Icons.lock),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          errorText: _confirmPasswordError.isNotEmpty ? _confirmPasswordError : null,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          errorText:
+                              _confirmPasswordError.isNotEmpty
+                                  ? _confirmPasswordError
+                                  : null,
                         ),
                         obscureText: true,
                         onChanged: (value) => _validateFields(),
@@ -209,22 +242,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onPressed: _isLoading ? null : _register,
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size(double.infinity, 50),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          backgroundColor: const Color.fromARGB(255, 218, 159, 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          backgroundColor: const Color.fromARGB(
+                            255,
+                            218,
+                            159,
+                            12,
+                          ),
                           foregroundColor: Colors.white,
                         ),
-                        child: _isLoading
-                            ? const CircularProgressIndicator(color: Color.fromARGB(255, 180, 133, 4), strokeWidth: 4)
-                            : const Text('Registrarse', style: TextStyle(fontSize: 18)),
+                        child:
+                            _isLoading
+                                ? const CircularProgressIndicator(
+                                  color: Color.fromARGB(255, 180, 133, 4),
+                                  strokeWidth: 4,
+                                )
+                                : const Text(
+                                  'Registrarse',
+                                  style: TextStyle(fontSize: 18),
+                                ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: _isLoading ? null : () {
-                          Navigator.pop(context);
-                        },
+                        onPressed:
+                            _isLoading
+                                ? null
+                                : () {
+                                  Navigator.pop(context);
+                                },
                         child: const Text(
                           '¿Ya tienes cuenta? Inicia Sesión',
-                          style: TextStyle(color: Color.fromARGB(255, 6, 59, 84), fontSize: 16),
+                          style: TextStyle(
+                            color: Color.fromARGB(255, 6, 59, 84),
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                     ],
