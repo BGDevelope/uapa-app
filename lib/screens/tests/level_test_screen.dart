@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/archive/database.dart'; // Importamos la base de datos
+import 'package:uapa_app/screens/tests/question_bank.dart'; // Importamos el banco de preguntas
+import 'package:audioplayers/audioplayers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lottie/lottie.dart';
 
 class LevelTestScreen extends StatefulWidget {
   const LevelTestScreen({super.key});
@@ -9,86 +12,35 @@ class LevelTestScreen extends StatefulWidget {
 }
 
 class _LevelTestScreenState extends State<LevelTestScreen> {
-  int _score = 0; // Puntuación del usuario
-  int _currentQuestion = 0; // Índice de la pregunta actual
+  int _score = 0;
+  int _currentQuestion = 0;
   bool _isAnswered = false;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
-  final List<Map<String, dynamic>> _questions = [
-    // Preguntas fáciles
-    {
-      'question': '¿Cuál es la palabra correctamente escrita?',
-      'options': ['Halla', 'Haya', 'Aya'],
-      'correctIndex': 1,
-    },
-    {
-      'question': '¿Cuál es la ortografía correcta?',
-      'options': ['Bicicreta', 'Bicicleta', 'Vicisleta'],
-      'correctIndex': 1,
-    },
-    {
-      'question': '¿Qué opción es correcta?',
-      'options': ['Expresión', 'Esxpresión', 'Expreción'],
-      'correctIndex': 0,
-    },
-    {
-      'question': '¿Cómo se escribe correctamente?',
-      'options': ['Jirafa', 'Girafa', 'Xirafa'],
-      'correctIndex': 0,
-    },
+  late List<Map<String, dynamic>> _questions;
 
-    // Preguntas intermedias
-    {
-      'question': '¿Cómo se escribe la palabra correcta?',
-      'options': ['Dificil', 'Difícil', 'Dificíl'],
-      'correctIndex': 1,
-    },
-    {
-      'question': '¿Cuál es el sinónimo de "Hermoso"?',
-      'options': ['Feo', 'Bello', 'Pálido'],
-      'correctIndex': 1,
-    },
-    {
-      'question': '¿Qué palabra está bien escrita?',
-      'options': ['Exelente', 'Excelente', 'Ecsalente'],
-      'correctIndex': 1,
-    },
-    {
-      'question': '¿Cómo se escribe correctamente?',
-      'options': ['Hervir', 'Herbir', 'Hervír'],
-      'correctIndex': 0,
-    },
+  @override
+  void initState() {
+    super.initState();
+    _questions = getRandomQuestions(); // Obtiene 20 preguntas aleatorias
+  }
 
-    // Preguntas difíciles
-    {
-      'question': '¿Cómo se escribe correctamente?',
-      'options': ['Hacer', 'Aser', 'Haser'],
-      'correctIndex': 0,
-    },
-    {
-      'question': '¿Cuál es el significado de "Ininteligible"?',
-      'options': ['Claro', 'Complicado', 'Indescifrable'],
-      'correctIndex': 2,
-    },
-    {
-      'question': '¿Cuál es la forma correcta?',
-      'options': ['Adolescente', 'Adolecente', 'Adolezente'],
-      'correctIndex': 0,
-    },
-    {
-      'question': '¿Cuál es la ortografía correcta?',
-      'options': ['Inhóspito', 'Inospito', 'Inhospito'],
-      'correctIndex': 0,
-    },
-  ];
+  void _playSound(bool isCorrect) async {
+    String assetPath =
+        isCorrect ? "sounds/correct.mp3" : "sounds/incorrect.mp3";
+    await _audioPlayer.play(AssetSource(assetPath));
+  }
 
   void _answerQuestion(int selectedIndex) {
-    if (_isAnswered) return; // Evita que el usuario seleccione más de una vez
+    if (_isAnswered) return;
+
+    bool isCorrect =
+        selectedIndex == _questions[_currentQuestion]['correctIndex'];
+    _playSound(isCorrect);
 
     setState(() {
       _isAnswered = true;
-      if (selectedIndex == _questions[_currentQuestion]['correctIndex']) {
-        _score++;
-      }
+      if (isCorrect) _score++;
     });
 
     Future.delayed(const Duration(seconds: 1), () {
@@ -98,12 +50,12 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
           _isAnswered = false;
         });
       } else {
-        _calculateLevel();
+        _showFinalScore();
       }
     });
   }
 
-  void _calculateLevel() {
+  void _showFinalScore() async {
     String level;
     if (_score <= 5) {
       level = 'Básico';
@@ -113,17 +65,67 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
       level = 'Avanzado';
     }
 
-    final userIndex = fakeDatabase.indexWhere(
-      (user) => user['isFirstTime'] == true,
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('user_score', _score);
+    await prefs.setString('user_level', level);
+
+    _showSummaryScreen(level);
+  }
+
+  void _showSummaryScreen(String level) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            title: const Text("¡Test Finalizado!", textAlign: TextAlign.center),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Lottie.asset(
+                  'assets/animations/success.json',
+                  width: 100,
+                  height: 100,
+                ),
+                Text(
+                  "Tu puntuación: $_score / ${_questions.length}",
+                  style: const TextStyle(fontSize: 18),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  "Tu nivel: $level",
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pushReplacementNamed(context, '/home');
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text(
+                    "Ir a Inicio",
+                    style: TextStyle(fontSize: 18, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
     );
-    if (userIndex != -1) {
-      fakeDatabase[userIndex]['userLevel'] = level;
-      fakeDatabase[userIndex]['isFirstTime'] = false;
-    }
-
-    saveDatabase();
-
-    Navigator.pushReplacementNamed(context, '/home');
   }
 
   @override
@@ -136,22 +138,17 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Indicador de progreso
               Text(
                 "Pregunta ${_currentQuestion + 1} de ${_questions.length}",
                 style: const TextStyle(color: Colors.white70, fontSize: 18),
               ),
               const SizedBox(height: 10),
-
-              // Barra de progreso
               LinearProgressIndicator(
                 value: (_currentQuestion + 1) / _questions.length,
                 backgroundColor: Colors.white24,
                 valueColor: const AlwaysStoppedAnimation<Color>(Colors.orange),
               ),
               const SizedBox(height: 30),
-
-              // Pregunta actual
               Card(
                 color: const Color.fromARGB(255, 224, 163, 7),
                 shape: RoundedRectangleBorder(
@@ -171,8 +168,6 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Opciones de respuesta
               ...List.generate(
                 _questions[_currentQuestion]['options'].length,
                 (index) => Container(
