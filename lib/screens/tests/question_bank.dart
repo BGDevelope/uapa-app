@@ -111,5 +111,5 @@ final List<Map<String, dynamic>> questionBank = [
 /// Función para obtener 20 preguntas aleatorias
 List<Map<String, dynamic>> getRandomQuestions() {
   questionBank.shuffle(Random()); // Mezcla el banco de preguntas
-  return questionBank.take(20).toList(); // Retorna 20 preguntas aleatorias
+  return questionBank.take(5).toList(); // Retorna 20 preguntas aleatorias
 }

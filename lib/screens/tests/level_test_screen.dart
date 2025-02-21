@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/tests/question_bank.dart'; // Importamos el banco de preguntas
 import 'package:audioplayers/audioplayers.dart';
+import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lottie/lottie.dart';
+import 'package:uapa_app/screens/tests/test_results_screen.dart';
+import 'package:uapa_app/screens/tests/question_bank.dart'; // Importamos el banco de preguntas
 
 class LevelTestScreen extends StatefulWidget {
   const LevelTestScreen({super.key});
@@ -15,6 +16,7 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
   int _score = 0;
   int _currentQuestion = 0;
   bool _isAnswered = false;
+  bool _testInProgress = false; // Bandera para verificar si el test está en progreso
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   late List<Map<String, dynamic>> _questions;
@@ -23,19 +25,30 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
   void initState() {
     super.initState();
     _questions = getRandomQuestions(); // Obtiene 20 preguntas aleatorias
+    _setTestInProgress(); // Marcar el test como en progreso
+  }
+
+  /// Marcar el test como "en progreso" en `SharedPreferences`
+  Future<void> _setTestInProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('test_in_progress', true);
+  }
+
+  /// Eliminar la bandera "test en progreso" si el usuario completa el test
+  Future<void> _clearTestInProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('test_in_progress');
   }
 
   void _playSound(bool isCorrect) async {
-    String assetPath =
-        isCorrect ? "sounds/correct.mp3" : "sounds/incorrect.mp3";
+    String assetPath = isCorrect ? "sounds/correct.mp3" : "sounds/incorrect.mp3";
     await _audioPlayer.play(AssetSource(assetPath));
   }
 
   void _answerQuestion(int selectedIndex) {
     if (_isAnswered) return;
 
-    bool isCorrect =
-        selectedIndex == _questions[_currentQuestion]['correctIndex'];
+    bool isCorrect = selectedIndex == _questions[_currentQuestion]['correctIndex'];
     _playSound(isCorrect);
 
     setState(() {
@@ -57,75 +70,44 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
 
   void _showFinalScore() async {
     String level;
-    if (_score <= 5) {
+    if (_score <= 2) {
       level = 'Básico';
-    } else if (_score <= 10) {
+    } else if (_score <= 4) {
       level = 'Intermedio';
     } else {
       level = 'Avanzado';
     }
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('user_score', _score);
-    await prefs.setString('user_level', level);
 
-    _showSummaryScreen(level);
-  }
+    // Obtener el usuario actual
+    Map<String, dynamic>? user = await getLoggedInUser();
+    if (user != null) {
+      user['userLevel'] = level;  // Asignamos el nivel obtenido
+      user['isFirstTime'] = false; // Cambiamos el estado de primer login
 
-  void _showSummaryScreen(String level) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder:
-          (context) => AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
-            title: const Text("¡Test Finalizado!", textAlign: TextAlign.center),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Lottie.asset(
-                  'assets/animations/success.json',
-                  width: 100,
-                  height: 100,
-                ),
-                Text(
-                  "Tu puntuación: $_score / ${_questions.length}",
-                  style: const TextStyle(fontSize: 18),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  "Tu nivel: $level",
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.pushReplacementNamed(context, '/home');
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    "Ir a Inicio",
-                    style: TextStyle(fontSize: 18, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
+      await saveLoggedInUser(user); // Guardamos el usuario actualizado
+      await saveDatabase(); // Guardamos en la base de datos general
+
+      // Marcar el test como completado
+      await prefs.setBool('test_completed', true);
+      await _clearTestInProgress(); // Eliminar la bandera de test en progreso
+    }
+
+    // Navegar a la pantalla de resultados
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TestResultsScreen(
+            score: _score,
+            totalQuestions: _questions.length,
+            level: level,
+            userName: user?['name'] ?? 'Usuario',
           ),
-    );
+        ),
+      );
+    }
   }
 
   @override

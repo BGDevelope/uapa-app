@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 
@@ -65,33 +66,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   /// Método que simula el proceso de registro con un loader y alerta de éxito
-  /// Método para registrar usuario y guardarlo
   void _register() async {
-    if (_validateFields()) {
+  if (_validateFields()) {
+    setState(() {
+      _isLoading = true;
+    });
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    final Map<String, dynamic> newUser = {
+      'name': _nameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'password': _passwordController.text,
+      'isFirstTime': true,  // Guardamos como booleano
+      'userLevel': '',
+    };
+
+    // Cargar la base de datos antes de modificarla
+    await loadDatabase();
+
+    // Verificar si el usuario ya está registrado
+    bool exists = fakeDatabase.any((user) => user['email'] == newUser['email']);
+    if (exists) {
       setState(() {
-        _isLoading = true;
-      });
-
-      await Future.delayed(const Duration(seconds: 2));
-
-      fakeDatabase.add({
-        'name': _nameController.text.trim(),
-        'email': _emailController.text.trim(),
-        'password': _passwordController.text,
-        'isFirstTime':
-            true, // Indica que el usuario debe hacer el test de nivel
-        'userLevel': '', // Se asignará después del test
-      });
-
-      await saveDatabase(); // Guardar en almacenamiento local
-
-      setState(() {
+        _emailError = 'El correo ya está registrado';
         _isLoading = false;
       });
-
-      _showSuccessSnackbar();
+      return;
     }
+
+    // Agregar el nuevo usuario a la lista
+    fakeDatabase.add(newUser);
+    await saveDatabase();
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    _showSuccessSnackbar();
   }
+}
+
 
   /// Método que muestra el SnackBar y redirige a login después de 3 segundos
   void _showSuccessSnackbar() {
