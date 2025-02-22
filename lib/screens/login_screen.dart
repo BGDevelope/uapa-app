@@ -1,13 +1,19 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
 
+/// Función para generar la clave única para cada usuario
+String testCompletedKey(String email) => 'test_completed_${email.trim()}';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  // ignore: library_private_types_in_public_api
   _LoginScreenState createState() => _LoginScreenState();
 }
 
@@ -23,18 +29,19 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     loadDatabase();
-
     // removeAllUsers();
-     
+    showAllSharedPreferences();
   }
 
   /// Método para validar el inicio de sesión
   void _login() async {
-    
-
     setState(() {
-      _emailError = _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
-      _passwordError = _passwordController.text.isEmpty ? 'La contraseña es obligatoria' : '';
+      _emailError =
+          _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
+      _passwordError =
+          _passwordController.text.isEmpty
+              ? 'La contraseña es obligatoria'
+              : '';
     });
 
     if (_emailError.isEmpty && _passwordError.isEmpty) {
@@ -43,7 +50,6 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       await Future.delayed(const Duration(seconds: 2));
-
       await loadDatabase();
 
       final userIndex = fakeDatabase.indexWhere(
@@ -60,13 +66,28 @@ class _LoginScreenState extends State<LoginScreen> {
         if (user['password'] == _passwordController.text) {
           await _saveUserSession(user);
 
+          final prefs = await SharedPreferences.getInstance();
+          // Usamos una clave única para este usuario
+          final String key = testCompletedKey(user['email']);
+
+          // Si el usuario es nuevo, forzamos test_completed a false y actualizamos el usuario
           if (user['isFirstTime'] == true) {
+            await prefs.setBool(key, false);
             fakeDatabase[userIndex]['isFirstTime'] = false;
             await saveDatabase();
-
             Navigator.pushReplacementNamed(context, '/level_test');
           } else {
-            Navigator.pushReplacementNamed(context, '/home');
+            // Para un usuario ya existente, se lee el valor asociado a su clave única
+            bool testCompleted = prefs.getBool(key) ?? false;
+            print(
+              "Valor de test_completed para ${user['email']}: $testCompleted",
+            );
+
+            if (testCompleted) {
+              Navigator.pushReplacementNamed(context, '/home');
+            } else {
+              Navigator.pushReplacementNamed(context, '/level_test');
+            }
           }
         } else {
           setState(() {
@@ -137,7 +158,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
                         ),
                         keyboardType: TextInputType.emailAddress,
                       ),
@@ -150,7 +172,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          errorText:
+                              _passwordError.isNotEmpty ? _passwordError : null,
                         ),
                         obscureText: true,
                       ),
@@ -162,26 +185,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          backgroundColor: const Color.fromARGB(255, 218, 159, 12),
+                          backgroundColor: const Color.fromARGB(
+                            255,
+                            218,
+                            159,
+                            12,
+                          ),
                           foregroundColor: Colors.white,
                         ),
-                        child: _isLoading
-                            ? const CircularProgressIndicator(
-                                color: Color.fromARGB(255, 180, 133, 4),
-                                strokeWidth: 4,
-                              )
-                            : const Text(
-                                'Iniciar Sesión',
-                                style: TextStyle(fontSize: 18),
-                              ),
+                        child:
+                            _isLoading
+                                ? const CircularProgressIndicator(
+                                  color: Color.fromARGB(255, 180, 133, 4),
+                                  strokeWidth: 4,
+                                )
+                                : const Text(
+                                  'Iniciar Sesión',
+                                  style: TextStyle(fontSize: 18),
+                                ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () {
-                                Navigator.pushNamed(context, '/register');
-                              },
+                        onPressed:
+                            _isLoading
+                                ? null
+                                : () {
+                                  Navigator.pushNamed(context, '/register');
+                                },
                         child: const Text(
                           '¿No tienes cuenta? Regístrate',
                           style: TextStyle(
