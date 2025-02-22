@@ -120,7 +120,7 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
                       animationDuration: 1200,
                       percent: percentage,
                       center: Text(
-                        "${(percentage * 100).toStringAsFixed(1)}%",
+                        "${(percentage * 100).toStringAsFixed(0)}%",
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,

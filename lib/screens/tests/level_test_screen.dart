@@ -3,52 +3,77 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/screens/tests/test_results_screen.dart';
-import 'package:uapa_app/screens/tests/question_bank.dart'; // Importamos el banco de preguntas
+import 'package:uapa_app/screens/tests/question_bank.dart';
 
 class LevelTestScreen extends StatefulWidget {
-  const LevelTestScreen({super.key});
+  const LevelTestScreen({Key? key}) : super(key: key);
 
   @override
   _LevelTestScreenState createState() => _LevelTestScreenState();
 }
 
-class _LevelTestScreenState extends State<LevelTestScreen> {
+class _LevelTestScreenState extends State<LevelTestScreen>
+    with SingleTickerProviderStateMixin {
   int _score = 0;
   int _currentQuestion = 0;
   bool _isAnswered = false;
-  bool _testInProgress = false; // Bandera para verificar si el test está en progreso
+  late List<Map<String, dynamic>> _questions;
+
   final AudioPlayer _audioPlayer = AudioPlayer();
 
-  late List<Map<String, dynamic>> _questions;
+  // Controlador y animación para el fondo dinámico.
+  late AnimationController _bgController;
+  late Animation<Alignment> _bgAnimation;
 
   @override
   void initState() {
     super.initState();
-    _questions = getRandomQuestions(); // Obtiene 20 preguntas aleatorias
-    _setTestInProgress(); // Marcar el test como en progreso
+
+    // 1. Inicializar las preguntas aleatorias
+    _questions = getRandomQuestions();
+
+    // 2. Marcar el test como "en progreso"
+    _setTestInProgress();
+
+    // 3. Inicializar la animación del fondo
+    _bgController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    );
+
+    // Cambia Alignment.topLeft a otros valores si deseas otro efecto.
+    _bgAnimation = Tween<Alignment>(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ).animate(CurvedAnimation(parent: _bgController, curve: Curves.easeInOut));
+
+    // Repetir la animación de ida y vuelta
+    _bgController.repeat(reverse: true);
   }
 
-  /// Marcar el test como "en progreso" en `SharedPreferences`
+  @override
+  void dispose() {
+    _bgController.dispose();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
   Future<void> _setTestInProgress() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('test_in_progress', true);
   }
 
-  /// Eliminar la bandera "test en progreso" si el usuario completa el test
-  Future<void> _clearTestInProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('test_in_progress');
-  }
-
   void _playSound(bool isCorrect) async {
-    String assetPath = isCorrect ? "sounds/correct.mp3" : "sounds/incorrect.mp3";
+    String assetPath =
+        isCorrect ? "sounds/correct.mp3" : "sounds/incorrect.mp3";
     await _audioPlayer.play(AssetSource(assetPath));
   }
 
   void _answerQuestion(int selectedIndex) {
     if (_isAnswered) return;
 
-    bool isCorrect = selectedIndex == _questions[_currentQuestion]['correctIndex'];
+    bool isCorrect =
+        selectedIndex == _questions[_currentQuestion]['correctIndex'];
     _playSound(isCorrect);
 
     setState(() {
@@ -56,6 +81,7 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
       if (isCorrect) _score++;
     });
 
+    // Esperar 1 segundo para mostrar visualmente si es correcto/incorrecto
     Future.delayed(const Duration(seconds: 1), () {
       if (_currentQuestion < _questions.length - 1) {
         setState(() {
@@ -79,32 +105,26 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
     }
 
     final prefs = await SharedPreferences.getInstance();
-
-    // Obtener el usuario actual
     Map<String, dynamic>? user = await getLoggedInUser();
     if (user != null) {
-      user['userLevel'] = level;  // Asignamos el nivel obtenido
-      user['isFirstTime'] = false; // Cambiamos el estado de primer login
-
-      await saveLoggedInUser(user); // Guardamos el usuario actualizado
-      await saveDatabase(); // Guardamos en la base de datos general
-
-      // Marcar el test como completado
+      user['userLevel'] = level;
+      user['isFirstTime'] = false;
+      await saveLoggedInUser(user);
+      await saveDatabase();
       await prefs.setBool('test_completed', true);
-      await _clearTestInProgress(); // Eliminar la bandera de test en progreso
     }
 
-    // Navegar a la pantalla de resultados
     if (mounted) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => TestResultsScreen(
-            score: _score,
-            totalQuestions: _questions.length,
-            level: level,
-            userName: user?['name'] ?? 'Usuario',
-          ),
+          builder:
+              (context) => TestResultsScreen(
+                score: _score,
+                totalQuestions: _questions.length,
+                level: level,
+                userName: user?['name'] ?? 'Usuario',
+              ),
         ),
       );
     }
@@ -113,73 +133,129 @@ class _LevelTestScreenState extends State<LevelTestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 6, 59, 84),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Pregunta ${_currentQuestion + 1} de ${_questions.length}",
-                style: const TextStyle(color: Colors.white70, fontSize: 18),
+      // Usamos AnimatedBuilder para reconstruir el fondo con cada tick de la animación
+      body: AnimatedBuilder(
+        animation: _bgAnimation,
+        builder: (context, child) {
+          return Container(
+            decoration: BoxDecoration(
+              // Gradiente animado
+              gradient: LinearGradient(
+                begin: _bgAnimation.value,
+                end: Alignment.bottomLeft,
+                // Cambia end: Alignment.bottomLeft por otro alignment
+                // si deseas ajustar la dirección del degradado.
+                colors: const [Color(0xFF061A40), Color(0xFF000814)],
               ),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: (_currentQuestion + 1) / _questions.length,
-                backgroundColor: Colors.white24,
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.orange),
-              ),
-              const SizedBox(height: 30),
-              Card(
-                color: const Color.fromARGB(255, 224, 163, 7),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Text(
-                    _questions[_currentQuestion]['question'],
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                    textAlign: TextAlign.center,
+            ),
+            // Colocamos el contenido centrado vertical y horizontalmente
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
                   ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              ...List.generate(
-                _questions[_currentQuestion]['options'].length,
-                (index) => Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => _answerQuestion(index),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      backgroundColor:
-                          _isAnswered
-                              ? (index ==
-                                      _questions[_currentQuestion]['correctIndex']
-                                  ? Colors.green
-                                  : Colors.red)
-                              : Colors.blueGrey,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Texto de "Pregunta X de Y"
+                      Text(
+                        "Pregunta ${_currentQuestion + 1} de ${_questions.length}",
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      _questions[_currentQuestion]['options'][index],
-                      style: const TextStyle(fontSize: 18, color: Colors.white),
-                    ),
+                      const SizedBox(height: 10),
+
+                      // Barra de progreso
+                      SizedBox(
+                        width: 200, // Ajusta el ancho si prefieres
+                        child: LinearProgressIndicator(
+                          value: (_currentQuestion + 1) / _questions.length,
+                          backgroundColor: Colors.white24,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFFFFC300),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+
+                      // Contenedor para la pregunta
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color.fromARGB(255, 235, 182, 8),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(2, 4),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          _questions[_currentQuestion]['question'],
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Botones para las opciones
+                      ...List.generate(
+                        _questions[_currentQuestion]['options'].length,
+                        (index) {
+                          bool isCorrectIndex =
+                              index ==
+                              _questions[_currentQuestion]['correctIndex'];
+
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () => _answerQuestion(index),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                backgroundColor:
+                                    _isAnswered
+                                        ? (isCorrectIndex
+                                            ? Colors.green
+                                            : Colors.red)
+                                        : const Color(0xFF1B263B),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 6,
+                              ),
+                              child: Text(
+                                _questions[_currentQuestion]['options'][index],
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
