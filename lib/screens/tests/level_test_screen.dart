@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uapa_app/screens/login_screen.dart';
 import 'package:uapa_app/screens/tests/test_results_screen.dart';
 import 'package:uapa_app/screens/tests/question_bank.dart';
 
@@ -107,11 +108,8 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     final prefs = await SharedPreferences.getInstance();
     Map<String, dynamic>? user = await getLoggedInUser();
     if (user != null) {
-      user['userLevel'] = level;
-      user['isFirstTime'] = false;
-      await saveLoggedInUser(user);
-      await saveDatabase();
-      await prefs.setBool('test_completed', true);
+      String key = testCompletedKey(user['email']);
+      await prefs.setBool(key, true);
     }
 
     if (mounted) {
