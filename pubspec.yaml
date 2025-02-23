@@ -67,6 +67,8 @@ flutter:
     - assets/images/
     - assets/sounds/correct.mp3
     - assets/sounds/incorrect.mp3
+    - assets/sounds/warning.mp3
+    - assets/sounds/warning.wav
     # - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
