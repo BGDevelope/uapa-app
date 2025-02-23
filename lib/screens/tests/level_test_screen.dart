@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/screens/login_screen.dart';
@@ -22,40 +24,45 @@ class _LevelTestScreenState extends State<LevelTestScreen>
 
   final AudioPlayer _audioPlayer = AudioPlayer();
 
-  // Controlador y animación para el fondo dinámico.
+  // Animación del fondo
   late AnimationController _bgController;
   late Animation<Alignment> _bgAnimation;
+
+  // Timer (por ejemplo, 10 segundos por pregunta)
+  Timer? _timer;
+  int _timeLeft = 10;
+  final int _maxTime = 10;
+  bool _hasWarned = false; // Bandera para reproducir el sonido solo una vez
 
   @override
   void initState() {
     super.initState();
-
-    // 1. Inicializar las preguntas aleatorias
+    // Inicializar las preguntas aleatorias
     _questions = getRandomQuestions();
 
-    // 2. Marcar el test como "en progreso"
+    // Marcar el test como "en progreso"
     _setTestInProgress();
 
-    // 3. Inicializar la animación del fondo
+    // Inicializar la animación del fondo
     _bgController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 5),
     );
-
-    // Cambia Alignment.topLeft a otros valores si deseas otro efecto.
     _bgAnimation = Tween<Alignment>(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ).animate(CurvedAnimation(parent: _bgController, curve: Curves.easeInOut));
-
-    // Repetir la animación de ida y vuelta
     _bgController.repeat(reverse: true);
+
+    // Iniciar el timer para la primera pregunta
+    _startTimer();
   }
 
   @override
   void dispose() {
     _bgController.dispose();
     _audioPlayer.dispose();
+    _timer?.cancel();
     super.dispose();
   }
 
@@ -70,9 +77,36 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     await _audioPlayer.play(AssetSource(assetPath));
   }
 
+  // Función para reproducir el sonido de advertencia
+  void _playWarningSound() async {
+    await _audioPlayer.play(AssetSource("sounds/warning.wav"));
+  }
+
+  void _startTimer() {
+    setState(() {
+      _timeLeft = _maxTime;
+      _hasWarned = false; // Reiniciamos la bandera para la nueva pregunta
+    });
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_timeLeft > 0) {
+        setState(() {
+          _timeLeft--;
+        });
+        // Si quedan 5 segundos y aún no se ha reproducido el sonido de advertencia
+        if (_timeLeft == 5 && !_hasWarned) {
+          _hasWarned = true;
+          _playWarningSound();
+        }
+      } else {
+        _timer?.cancel();
+        _answerQuestion(-1); // Marcar respuesta incorrecta por no contestar
+      }
+    });
+  }
+
   void _answerQuestion(int selectedIndex) {
     if (_isAnswered) return;
-
     bool isCorrect =
         selectedIndex == _questions[_currentQuestion]['correctIndex'];
     _playSound(isCorrect);
@@ -82,13 +116,15 @@ class _LevelTestScreenState extends State<LevelTestScreen>
       if (isCorrect) _score++;
     });
 
-    // Esperar 1 segundo para mostrar visualmente si es correcto/incorrecto
+    _timer?.cancel();
+
     Future.delayed(const Duration(seconds: 1), () {
       if (_currentQuestion < _questions.length - 1) {
         setState(() {
           _currentQuestion++;
           _isAnswered = false;
         });
+        _startTimer(); // Reinicia el timer para la siguiente pregunta
       } else {
         _showFinalScore();
       }
@@ -108,7 +144,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     final prefs = await SharedPreferences.getInstance();
     Map<String, dynamic>? user = await getLoggedInUser();
     if (user != null) {
-      // Actualiza el registro del usuario en fakeDatabase con los resultados del test.
       int index = fakeDatabase.indexWhere(
         (element) => element['email'] == user['email'],
       );
@@ -116,12 +151,10 @@ class _LevelTestScreenState extends State<LevelTestScreen>
         fakeDatabase[index]['score'] = _score;
         fakeDatabase[index]['totalQuestions'] = _questions.length;
         fakeDatabase[index]['level'] = level;
-        // Guardamos el timestamp actual para desempate (los tests más recientes tienen mayor valor).
         fakeDatabase[index]['timestamp'] =
             DateTime.now().millisecondsSinceEpoch;
         await saveDatabase();
       }
-
       String key = testCompletedKey(user['email']);
       await prefs.setBool(key, true);
     }
@@ -142,25 +175,44 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     }
   }
 
+  /// Widget para mostrar el timer en un reloj circular
+  Widget buildTimer() {
+    double percent = _timeLeft / _maxTime;
+    return CircularPercentIndicator(
+      radius: 60.0,
+      lineWidth: 8.0,
+      percent: percent,
+      center: Text(
+        "$_timeLeft s",
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+      progressColor: Colors.redAccent,
+      backgroundColor: Colors.white24,
+      circularStrokeCap: CircularStrokeCap.round,
+      animation: true,
+      animateFromLastPercent: true,
+      animationDuration: 500,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Usamos AnimatedBuilder para reconstruir el fondo con cada tick de la animación
       body: AnimatedBuilder(
         animation: _bgAnimation,
         builder: (context, child) {
           return Container(
             decoration: BoxDecoration(
-              // Gradiente animado
               gradient: LinearGradient(
                 begin: _bgAnimation.value,
                 end: Alignment.bottomLeft,
-                // Cambia end: Alignment.bottomLeft por otro alignment
-                // si deseas ajustar la dirección del degradado.
                 colors: const [Color(0xFF061A40), Color(0xFF000814)],
               ),
             ),
-            // Colocamos el contenido centrado vertical y horizontalmente
             child: SafeArea(
               child: Center(
                 child: SingleChildScrollView(
@@ -171,6 +223,9 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Reloj circular para el tiempo restante
+                      buildTimer(),
+                      const SizedBox(height: 20),
                       // Texto de "Pregunta X de Y"
                       Text(
                         "Pregunta ${_currentQuestion + 1} de ${_questions.length}",
@@ -181,10 +236,9 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                         ),
                       ),
                       const SizedBox(height: 10),
-
                       // Barra de progreso
                       SizedBox(
-                        width: 200, // Ajusta el ancho si prefieres
+                        width: 200,
                         child: LinearProgressIndicator(
                           value: (_currentQuestion + 1) / _questions.length,
                           backgroundColor: Colors.white24,
@@ -194,7 +248,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                         ),
                       ),
                       const SizedBox(height: 30),
-
                       // Contenedor para la pregunta
                       Container(
                         padding: const EdgeInsets.all(16),
@@ -220,7 +273,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                         ),
                       ),
                       const SizedBox(height: 20),
-
                       // Botones para las opciones
                       ...List.generate(
                         _questions[_currentQuestion]['options'].length,
@@ -228,7 +280,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                           bool isCorrectIndex =
                               index ==
                               _questions[_currentQuestion]['correctIndex'];
-
                           return AnimatedContainer(
                             duration: const Duration(milliseconds: 300),
                             margin: const EdgeInsets.only(bottom: 10),
