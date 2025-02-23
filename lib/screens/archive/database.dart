@@ -50,7 +50,7 @@ Future<void> showAllSharedPreferences() async {
   print("📂 Datos almacenados en SharedPreferences:");
   for (String key in keys) {
     final value = prefs.get(key);
-    
+
     if (key == "users" || key == "loggedInUser") {
       // Si es JSON, intenta formatearlo para mejor legibilidad
       print("🔑 $key: ${jsonEncode(jsonDecode(value.toString()))}");
@@ -66,5 +66,3 @@ Future<void> removeAllUsers() async {
   await prefs.remove('users'); // Elimina la clave 'users' de SharedPreferences
   print("✅ Lista de usuarios eliminada.");
 }
-
-
