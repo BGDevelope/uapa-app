@@ -108,6 +108,20 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     final prefs = await SharedPreferences.getInstance();
     Map<String, dynamic>? user = await getLoggedInUser();
     if (user != null) {
+      // Actualiza el registro del usuario en fakeDatabase con los resultados del test.
+      int index = fakeDatabase.indexWhere(
+        (element) => element['email'] == user['email'],
+      );
+      if (index != -1) {
+        fakeDatabase[index]['score'] = _score;
+        fakeDatabase[index]['totalQuestions'] = _questions.length;
+        fakeDatabase[index]['level'] = level;
+        // Guardamos el timestamp actual para desempate (los tests más recientes tienen mayor valor).
+        fakeDatabase[index]['timestamp'] =
+            DateTime.now().millisecondsSinceEpoch;
+        await saveDatabase();
+      }
+
       String key = testCompletedKey(user['email']);
       await prefs.setBool(key, true);
     }
