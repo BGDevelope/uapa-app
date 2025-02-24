@@ -50,7 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _updateUserData() async {
     final user = await getLoggedInUser();
     if (user != null) {
-      // Creamos una copia del usuario actual para actualizar sin perder los datos previos
+      // Creamos una copia del usuario actual para actualizar sin perder datos previos
       Map<String, dynamic> updatedUser = Map.from(user);
       updatedUser['name'] = _nameController.text;
       if (_passwordController.text.isNotEmpty) {
@@ -59,12 +59,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (_profileImage != null) {
         updatedUser['avatarUrl'] = _profileImage!.path;
       }
-      // Es importante preservar los campos ya existentes (score, totalQuestions, level, isFirstTime, etc.)
+      // Si el usuario es nuevo, lo marcamos como no nuevo para que no se le pida llenar el test
+      if (updatedUser['isFirstTime'] == true) {
+        updatedUser['isFirstTime'] = false;
+      }
+      // Actualizamos el usuario en fakeDatabase usando el correo (único)
       int index = fakeDatabase.indexWhere(
         (element) => element['email'] == user['email'],
       );
       if (index != -1) {
-        // Combina el registro existente con la información actualizada
         fakeDatabase[index] = {...fakeDatabase[index], ...updatedUser};
       } else {
         fakeDatabase.add(updatedUser);
@@ -73,8 +76,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await saveLoggedInUser(updatedUser);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Datos actualizados correctamente')),
+        SnackBar(
+          content: Row(
+            children: const [
+              Icon(Icons.check_circle_outline, color: Colors.white),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '¡Información ha sido actualizada con éxito!.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: const Color.fromARGB(126, 4, 206, 189),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          duration: const Duration(seconds: 4),
+          elevation: 6,
+        ),
       );
+
       Navigator.pop(context, true);
     }
   }

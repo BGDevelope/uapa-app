@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     loadDatabase();
-    // removeAllUsers();
+    removeAllUsers();
     showAllSharedPreferences();
   }
 
