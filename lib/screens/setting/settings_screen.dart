@@ -128,45 +128,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   // Imagen de perfil con sombra, forzando la reconstrucción con una key única
                   Center(
-                    child: Stack(
-                      children: [
-                        Container(
-                          width: 130,
-                          height: 130,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
-                                blurRadius: 10,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: CircleAvatar(
-                            key: ValueKey(_profileImage?.path ?? 'default'),
-                            radius: 65,
-                            backgroundColor: Colors.grey[800],
-                            backgroundImage:
-                                (_profileImage != null)
-                                    ? FileImage(File(_profileImage!.path))
-                                    : null,
-                            child:
-                                (_profileImage == null)
-                                    ? IconButton(
-                                      icon: const Icon(
-                                        Icons.camera_alt,
-                                        color: primaryColor,
-                                        size: 30,
-                                      ),
-                                      onPressed: _pickImage,
-                                    )
-                                    : null,
-                          ),
+                    child: GestureDetector(
+                      onTap: _pickImage,
+                      child: Container(
+                        width: 130,
+                        height: 130,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
                         ),
-                      ],
+                        child: CircleAvatar(
+                          key: ValueKey(_profileImage?.path ?? 'default'),
+                          radius: 65,
+                          backgroundColor: Colors.grey[800],
+                          backgroundImage:
+                              (_profileImage != null)
+                                  ? FileImage(File(_profileImage!.path))
+                                  : null,
+                          child:
+                              (_profileImage == null)
+                                  ? Icon(
+                                    Icons.camera_alt,
+                                    color: primaryColor,
+                                    size: 30,
+                                  )
+                                  : null,
+                        ),
+                      ),
                     ),
                   ),
+
                   const SizedBox(height: 30),
                   // Tarjeta del formulario elegante con fondo transparente y sombras
                   Container(
