@@ -1,10 +1,9 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
+// ignore_for_file: use_build_context_synchronously
 
 /// Función para generar la clave única para cada usuario
 String testCompletedKey(String email) => 'test_completed_${email.trim()}';

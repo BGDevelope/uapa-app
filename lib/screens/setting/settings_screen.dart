@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_custom_clippers/flutter_custom_clippers.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uapa_app/screens/archive/database.dart';
+import 'package:flutter_custom_clippers/flutter_custom_clippers.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
@@ -50,27 +50,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _updateUserData() async {
     final user = await getLoggedInUser();
     if (user != null) {
-      user['name'] = _nameController.text;
+      // Creamos una copia del usuario actual para actualizar sin perder los datos previos
+      Map<String, dynamic> updatedUser = Map.from(user);
+      updatedUser['name'] = _nameController.text;
       if (_passwordController.text.isNotEmpty) {
-        user['password'] = _passwordController.text;
+        updatedUser['password'] = _passwordController.text;
       }
       if (_profileImage != null) {
-        user['avatarUrl'] = _profileImage!.path;
+        updatedUser['avatarUrl'] = _profileImage!.path;
       }
-
-      // Actualizamos el usuario en fakeDatabase
+      // Es importante preservar los campos ya existentes (score, totalQuestions, level, isFirstTime, etc.)
       int index = fakeDatabase.indexWhere(
-        (element) => element['id'] == user['id'],
+        (element) => element['email'] == user['email'],
       );
       if (index != -1) {
-        fakeDatabase[index] = user;
+        // Combina el registro existente con la información actualizada
+        fakeDatabase[index] = {...fakeDatabase[index], ...updatedUser};
       } else {
-        // Si no se encuentra, se agrega (o podrías manejarlo de otra forma)
-        fakeDatabase.add(user);
+        fakeDatabase.add(updatedUser);
       }
-
       await saveDatabase();
-      await saveLoggedInUser(user);
+      await saveLoggedInUser(updatedUser);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Datos actualizados correctamente')),
