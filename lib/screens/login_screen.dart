@@ -25,22 +25,26 @@ class _LoginScreenState extends State<LoginScreen> {
     loadDatabase();
 
     // removeAllUsers();
-     
+    showAllSharedPreferences();
   }
 
   /// Método para validar el inicio de sesión
   void _login() async {
-    
-
     setState(() {
-      _emailError = _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
-      _passwordError = _passwordController.text.isEmpty ? 'La contraseña es obligatoria' : '';
+      _emailError =
+          _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
+      _passwordError =
+          _passwordController.text.isEmpty
+              ? 'La contraseña es obligatoria'
+              : '';
     });
 
     if (_emailError.isEmpty && _passwordError.isEmpty) {
       setState(() {
         _isLoading = true;
       });
+
+      showAllSharedPreferences();
 
       await Future.delayed(const Duration(seconds: 2));
 
@@ -137,7 +141,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
                         ),
                         keyboardType: TextInputType.emailAddress,
                       ),
@@ -150,7 +155,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          errorText:
+                              _passwordError.isNotEmpty ? _passwordError : null,
                         ),
                         obscureText: true,
                       ),
@@ -162,26 +168,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          backgroundColor: const Color.fromARGB(255, 218, 159, 12),
+                          backgroundColor: const Color.fromARGB(
+                            255,
+                            218,
+                            159,
+                            12,
+                          ),
                           foregroundColor: Colors.white,
                         ),
-                        child: _isLoading
-                            ? const CircularProgressIndicator(
-                                color: Color.fromARGB(255, 180, 133, 4),
-                                strokeWidth: 4,
-                              )
-                            : const Text(
-                                'Iniciar Sesión',
-                                style: TextStyle(fontSize: 18),
-                              ),
+                        child:
+                            _isLoading
+                                ? const CircularProgressIndicator(
+                                  color: Color.fromARGB(255, 180, 133, 4),
+                                  strokeWidth: 4,
+                                )
+                                : const Text(
+                                  'Iniciar Sesión',
+                                  style: TextStyle(fontSize: 18),
+                                ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () {
-                                Navigator.pushNamed(context, '/register');
-                              },
+                        onPressed:
+                            _isLoading
+                                ? null
+                                : () {
+                                  Navigator.pushNamed(context, '/register');
+                                },
                         child: const Text(
                           '¿No tienes cuenta? Regístrate',
                           style: TextStyle(
