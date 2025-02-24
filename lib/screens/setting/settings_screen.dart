@@ -57,6 +57,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (_profileImage != null) {
         user['avatarUrl'] = _profileImage!.path;
       }
+
+      // Actualizamos el usuario en fakeDatabase
+      int index = fakeDatabase.indexWhere(
+        (element) => element['id'] == user['id'],
+      );
+      if (index != -1) {
+        fakeDatabase[index] = user;
+      } else {
+        // Si no se encuentra, se agrega (o podrías manejarlo de otra forma)
+        fakeDatabase.add(user);
+      }
+
       await saveDatabase();
       await saveLoggedInUser(user);
 
