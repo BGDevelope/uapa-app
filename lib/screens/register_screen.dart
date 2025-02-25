@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
-import 'package:uapa_app/screens/archive/database.dart';
+import 'package:uapa_app/screens/services/auth_service.dart';
+// import 'package:uapa_app/services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -23,10 +23,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _confirmPasswordError = '';
   bool _isLoading = false;
 
-  /// Método que valida los datos en tiempo real y al presionar el botón
-  bool _validateFields() {
-    bool isValid = true;
+  final AuthService _authService = AuthService();
 
+  /// Método que valida los campos
+  bool _validateFields() {
     setState(() {
       _nameError =
           _nameController.text.isEmpty ? 'El nombre es obligatorio' : '';
@@ -44,7 +44,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _confirmPasswordError.isEmpty;
   }
 
-  /// Valida el formato del correo electrónico
   String _validateEmail(String email) {
     if (email.isEmpty) return 'El correo es obligatorio';
     if (!RegExp(
@@ -52,73 +51,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ).hasMatch(email)) {
       return 'Correo no válido';
     }
-    if (fakeDatabase.any((user) => user['email'] == email)) {
-      return 'El correo ya está registrado';
-    }
     return '';
   }
 
-  /// Valida la contraseña
   String _validatePassword(String password) {
     if (password.isEmpty) return 'La contraseña es obligatoria';
     if (password.length < 6) return 'Debe tener al menos 6 caracteres';
     return '';
   }
 
-  /// Método que simula el proceso de registro con un loader y alerta de éxito
+  /// Método que realiza el registro mediante el backend
   void _register() async {
-  if (_validateFields()) {
-    setState(() {
-      _isLoading = true;
-    });
-
-    await Future.delayed(const Duration(seconds: 2));
-
-    final Map<String, dynamic> newUser = {
-      'name': _nameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'password': _passwordController.text,
-      'isFirstTime': true,  // Guardamos como booleano
-      'userLevel': '',
-    };
-
-    // Cargar la base de datos antes de modificarla
-    await loadDatabase();
-
-    // Verificar si el usuario ya está registrado
-    bool exists = fakeDatabase.any((user) => user['email'] == newUser['email']);
-    if (exists) {
+    if (_validateFields()) {
       setState(() {
-        _emailError = 'El correo ya está registrado';
+        _isLoading = true;
+      });
+
+      // Llamada al backend para registrar el usuario
+      final response = await _authService.register(
+        _nameController.text.trim(),
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+
+      setState(() {
         _isLoading = false;
       });
-      return;
+
+      if (response != null) {
+        // Registro exitoso
+        _showSuccessSnackbar();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Error en el registro. Intenta de nuevo.'),
+          ),
+        );
+      }
     }
-
-    // Agregar el nuevo usuario a la lista
-    fakeDatabase.add(newUser);
-    await saveDatabase();
-
-    setState(() {
-      _isLoading = false;
-    });
-
-    _showSuccessSnackbar();
   }
-}
 
-
-  /// Método que muestra el SnackBar y redirige a login después de 3 segundos
   void _showSuccessSnackbar() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(
-              Icons.check_circle,
-              color: Color.fromARGB(255, 255, 255, 255),
-              size: 24,
-            ),
+            const Icon(Icons.check_circle, color: Colors.white, size: 24),
             const SizedBox(width: 8),
             const Text(
               "Cuenta registrada correctamente",
@@ -126,13 +104,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const Spacer(),
             GestureDetector(
-              onTap: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              },
-              child: const Icon(
-                Icons.close,
-                color: Color.fromARGB(255, 255, 255, 255),
-              ),
+              onTap: () => ScaffoldMessenger.of(context).hideCurrentSnackBar(),
+              child: const Icon(Icons.close, color: Colors.white),
             ),
           ],
         ),
@@ -282,11 +255,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 16),
                       TextButton(
                         onPressed:
-                            _isLoading
-                                ? null
-                                : () {
-                                  Navigator.pop(context);
-                                },
+                            _isLoading ? null : () => Navigator.pop(context),
                         child: const Text(
                           '¿Ya tienes cuenta? Inicia Sesión',
                           style: TextStyle(
