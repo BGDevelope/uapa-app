@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:percent_indicator/circular_percent_indicator.dart';
-import 'package:uapa_app/screens/archive/database.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/screens/login_screen.dart';
-import 'package:uapa_app/screens/tests/test_results_screen.dart';
+import 'package:uapa_app/screens/archive/database.dart';
 import 'package:uapa_app/screens/tests/question_bank.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uapa_app/screens/tests/test_results_screen.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
 
 class LevelTestScreen extends StatefulWidget {
   const LevelTestScreen({Key? key}) : super(key: key);
@@ -143,6 +143,7 @@ class _LevelTestScreenState extends State<LevelTestScreen>
 
     final prefs = await SharedPreferences.getInstance();
     Map<String, dynamic>? user = await getLoggedInUser();
+
     if (user != null) {
       int index = fakeDatabase.indexWhere(
         (element) => element['email'] == user['email'],
@@ -155,23 +156,34 @@ class _LevelTestScreenState extends State<LevelTestScreen>
             DateTime.now().millisecondsSinceEpoch;
         await saveDatabase();
       }
-      String key = testCompletedKey(user['email']);
-      await prefs.setBool(key, true);
-    }
 
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder:
-              (context) => TestResultsScreen(
-                score: _score,
-                totalQuestions: _questions.length,
-                level: level,
-                userName: user?['name'] ?? 'Usuario',
-              ),
-        ),
-      );
+      String key = testCompletedKey(user['email']);
+      bool hasCompletedTestBefore = prefs.getBool(key) ?? false;
+
+      // 🔹 Guardamos el nivel en SharedPreferences
+      await prefs.setString('${user['email']}_level', level);
+      await prefs.setBool(key, true);
+
+      if (mounted) {
+        if (hasCompletedTestBefore) {
+          // 🔹 Si el usuario ya completó el test en una sesión anterior, lo enviamos a la pantalla principal
+          Navigator.pushReplacementNamed(context, '/home');
+        } else {
+          // 🔹 Si es la primera vez completando el test en esta sesión, mostramos la pantalla de resultados
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder:
+                  (context) => TestResultsScreen(
+                    score: _score,
+                    totalQuestions: _questions.length,
+                    level: level,
+                    userName: user['name'] ?? 'Usuario',
+                  ),
+            ),
+          );
+        }
+      }
     }
   }
 

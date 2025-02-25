@@ -1,5 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/screens/ranking_screen.dart';
+import 'package:uapa_app/screens/archive/database.dart';
+import 'package:uapa_app/screens/setting/settings_screen.dart';
+import 'package:uapa_app/screens/progress/progress_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -9,48 +13,101 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Índice para controlar la pantalla seleccionada.
   int _selectedIndex = 0;
+  String _userName = "Usuario";
+  String? _avatarPath;
 
-  // Lista de pantallas a mostrar según la opción seleccionada.
   final List<Widget> _screens = <Widget>[
-    // Pantalla de Inicio.
-    const Center(
-      child: Text(
-        '¡Bienvenido a la app!',
-        style: TextStyle(fontSize: 24, color: Colors.white),
-      ),
-    ),
-    // Pantalla de Ranking de Tests.
+    const ProgressScreen(), // 🚀 Reemplazamos el mensaje de bienvenida por la nueva vista
     const RankingScreen(),
   ];
 
-  // Actualiza el índice seleccionado.
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = await getLoggedInUser();
+    if (user != null) {
+      setState(() {
+        _userName = user['name'] ?? "Usuario";
+        _avatarPath =
+            user['avatarUrl']?.isNotEmpty == true ? user['avatarUrl'] : null;
+      });
+    }
+  }
+
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
   }
 
+  Widget _buildHeader() {
+    return Container(
+      color: const Color(0xFF063B54),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: Colors.white.withOpacity(0.2),
+            backgroundImage:
+                (_avatarPath != null) ? FileImage(File(_avatarPath!)) : null,
+            child:
+                (_avatarPath == null)
+                    ? const Icon(Icons.person, color: Colors.white)
+                    : null,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _userName,
+              style: const TextStyle(
+                fontSize: 18,
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings, color: Colors.white),
+            onPressed: () async {
+              final updated = await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+              if (updated == true) {
+                _loadUserData();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // AppBar transparente para que se note el color de fondo
-
-      // Permite que el fondo ocupe toda la pantalla, detrás del AppBar
       extendBodyBehindAppBar: true,
-
-      // En lugar de un gradiente, usamos un color fijo
       body: Container(
         color: const Color(0xFF063B54),
-        child: SafeArea(child: _screens[_selectedIndex]),
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(child: _screens[_selectedIndex]),
+            ],
+          ),
+        ),
       ),
-
-      // Barra de navegación inferior
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        backgroundColor: const Color(0xFF063B54), // Mismo azul oscuro
+        backgroundColor: const Color(0xFF063B54),
         selectedItemColor: Colors.amberAccent,
         unselectedItemColor: Colors.white70,
         items: const [
