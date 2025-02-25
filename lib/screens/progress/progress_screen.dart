@@ -28,7 +28,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
     if (user != null) {
       setState(() {
-        ortografiaLevel = user['level'] ?? "No evaluado";
+        // 🔹 Primero intentamos obtener el nivel desde SharedPreferences
+        ortografiaLevel =
+            prefs.getString('${user['email']}_level') ??
+            user['level'] ??
+            "No evaluado";
         lecturaLevel = _mapTestLevel(ortografiaLevel);
 
         ortografiaProgress = 0.0;
@@ -41,10 +45,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   String _mapTestLevel(String? level) {
-    if (level == null || level.trim().isEmpty) return 'No evaluado';
+    if (level == null || level.trim().isEmpty) {
+      return 'No evaluado';
+    }
     String cleanedLevel = level.toLowerCase().trim();
     if (cleanedLevel == 'básico') return 'Básico';
-    if (cleanedLevel == 'intermedio') return 'Basico';
+    if (cleanedLevel == 'intermedio') return 'Básico';
     if (cleanedLevel == 'avanzado') return 'Intermedio';
     return 'No evaluado';
   }
