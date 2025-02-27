@@ -3,9 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/screens/tests/question_bank.dart';
-import 'package:uapa_app/screens/tests/test_results_screen.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
 class LevelTestScreen extends StatefulWidget {
@@ -17,7 +15,6 @@ class LevelTestScreen extends StatefulWidget {
 
 class _LevelTestScreenState extends State<LevelTestScreen>
     with SingleTickerProviderStateMixin {
-  final AuthService _authService = AuthService(); // 🔹 Instancia de AuthService
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   int _score = 0;
