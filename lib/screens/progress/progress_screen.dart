@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:uapa_app/screens/archive/database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
+import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
+import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({Key? key}) : super(key: key);
@@ -290,15 +292,52 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   const SizedBox(height: 10),
                   ElevatedButton(
                     onPressed: () async {
-                      double newProgress = (progress + 0.1).clamp(0.0, 1.0);
-                      _saveProgress(progressKey, newProgress);
-                      setState(() {
-                        if (progressKey == 'lectura_progress') {
-                          lecturaProgress = newProgress;
-                        } else {
-                          ortografiaProgress = newProgress;
+                      // Dependiendo del módulo, navegas a la pantalla correspondiente:
+                      if (title == "Mod. Lectura") {
+                        // Navegar a LecturaExerciseScreen y esperar el nuevo progreso
+                        final double? newProgress =
+                            await Navigator.push<double>(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => LecturaExerciseScreen(
+                                      initialProgress: progress,
+                                    ),
+                              ),
+                            );
+
+                        // Si regresamos un valor de progreso, lo guardamos
+                        if (newProgress != null) {
+                          _saveProgress(progressKey, newProgress);
+                          setState(() {
+                            if (progressKey == 'lectura_progress') {
+                              lecturaProgress = newProgress;
+                            }
+                          });
                         }
-                      });
+                      } else if (title == "Mod. Ortografía") {
+                        // Navegar a OrtografiaExerciseScreen y esperar el nuevo progreso
+                        final double? newProgress =
+                            await Navigator.push<double>(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => OrtografiaExerciseScreen(
+                                      initialProgress: progress,
+                                    ),
+                              ),
+                            );
+
+                        // Si regresamos un valor de progreso, lo guardamos
+                        if (newProgress != null) {
+                          _saveProgress(progressKey, newProgress);
+                          setState(() {
+                            if (progressKey == 'ortografia_progress') {
+                              ortografiaProgress = newProgress;
+                            }
+                          });
+                        }
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE0A307),

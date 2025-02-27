@@ -18,8 +18,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _avatarPath;
 
   final List<Widget> _screens = <Widget>[
-    const ProgressScreen(), // 🚀 Reemplazamos el mensaje de bienvenida por la nueva vista
+    const ProgressScreen(),
     const RankingScreen(),
+    // Si quisieras tener una pantalla para "Salir", podrías ponerla aquí,
+    // pero normalmente para logout no necesitas otra pantalla, solo la acción.
   ];
 
   @override
@@ -40,9 +42,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    if (index == 2) {
+      // Aquí colocas tu lógica de logout.
+      // Ejemplo: limpiar la sesión y navegar a la pantalla de login.
+      Navigator.pushReplacementNamed(context, '/login');
+    } else {
+      setState(() {
+        _selectedIndex = index;
+      });
+    }
   }
 
   Widget _buildHeader() {
@@ -115,6 +123,10 @@ class _HomeScreenState extends State<HomeScreen> {
           BottomNavigationBarItem(
             icon: Icon(Icons.leaderboard),
             label: 'Ranking',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.exit_to_app),
+            label: 'Salir',
           ),
         ],
       ),
