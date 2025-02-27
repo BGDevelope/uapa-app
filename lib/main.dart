@@ -1,4 +1,6 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:uapa_app/firebase_options.dart';
 import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
@@ -7,7 +9,9 @@ import 'package:uapa_app/screens/tests/level_test_screen.dart';
 import 'package:uapa_app/screens/tests/test_results_screen.dart';
 import 'package:uapa_app/screens/pageView/onboarding_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(OrtoMindApp());
 }
 

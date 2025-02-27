@@ -29,7 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     loadDatabase();
     // removeAllUsers();
-    showAllSharedPreferences();
+    // showAllSharedPreferences();
   }
 
   /// Método para validar el inicio de sesión

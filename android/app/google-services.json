@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "928929168869",
-    "project_id": "app-ortomind",
-    "storage_bucket": "app-ortomind.firebasestorage.app"
+    "project_number": "538004616394",
+    "project_id": "uapapp-d01d7",
+    "storage_bucket": "uapapp-d01d7.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:928929168869:android:1756f1b6b8fa9011a0430c",
+        "mobilesdk_app_id": "1:538004616394:android:18244a8db62b8193eaf033",
         "android_client_info": {
-          "package_name": "com.example.uapa_app"
+          "package_name": "com.ortomind.uapa_app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyADiN_VB-VkrJP823zmqP0PmWkxTQ8Y5OQ"
+          "current_key": "AIzaSyBLczI53Ov43spw6NMdyzPqQS6_rIIqBRs"
         }
       ],
       "services": {
