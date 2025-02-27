@@ -45,13 +45,7 @@ class OrtoMindApp extends StatelessWidget {
         '/register': (context) => const RegisterScreen(),
         '/home': (context) => const HomeScreen(), // Pantalla principal
         '/level_test': (context) => const LevelTestScreen(), // Nueva ruta
-        '/test-results':
-            (context) => TestResultsScreen(
-              score: 0,
-              totalQuestions: 20,
-              level: '',
-              userName: '',
-            ), // Nueva ruta
+        '/test-results': (context) => TestResultsScreen(), // Nueva ruta
         '/forgotPassword': (context) => const ForgotPasswordScreen(),
       },
     );

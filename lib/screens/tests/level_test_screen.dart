@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -127,27 +128,40 @@ class _LevelTestScreenState extends State<LevelTestScreen>
       level = 'Avanzado';
     }
 
-    User? user = _authService.getCurrentUser(); // 🔹 Obtener usuario actual
+    User? user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      await _authService.updateUserLevel(
-        user.uid,
-        level,
-      ); // 🔹 Guardar en Firestore
-    }
+      String uid = user.uid;
+      String name =
+          user.displayName ?? "Usuario"; // 🔹 Obtener nombre del usuario
 
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder:
-              (context) => TestResultsScreen(
-                score: _score,
-                totalQuestions: _questions.length,
-                level: level,
-                userName: user?.displayName ?? 'Usuario',
-              ),
-        ),
-      );
+      // 🔹 Si `displayName` está vacío, obtenerlo de Firestore
+      if (name == "Usuario") {
+        DocumentSnapshot userDoc =
+            await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        if (userDoc.exists) {
+          name = userDoc.get('name') ?? "Usuario";
+        }
+      }
+
+      // 🔹 Guardar en Firestore
+      await FirebaseFirestore.instance.collection('test_results').doc(uid).set({
+        "uid": uid,
+        "name": name, // 🔹 Guardar nombre
+        "score": _score,
+        "totalQuestions": _questions.length,
+        "level": level,
+        "timestamp": Timestamp.now(),
+      });
+
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        "userLevel": level,
+        "hasCompletedTest": true,
+      });
+
+      // 🔹 Ir a resultados
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/test-results');
+      }
     }
   }
 
