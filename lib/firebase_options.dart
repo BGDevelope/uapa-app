@@ -59,10 +59,11 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCBesDOGV2jlZHuKVu1b_TgMMsebnKcAmk',
-    appId: '1:538004616394:ios:b4b2f673b400a702eaf033',
+    appId: '1:538004616394:ios:25218a96ee4fc353eaf033',
     messagingSenderId: '538004616394',
     projectId: 'uapapp-d01d7',
     storageBucket: 'uapapp-d01d7.firebasestorage.app',
-    iosBundleId: 'com.example.uapaApp.RunnerTests',
+    iosBundleId: 'com.example.uapaApp',
   );
+
 }
