@@ -1,39 +1,27 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/archive/database.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
-// ignore_for_file: use_build_context_synchronously
-
-/// Función para generar la clave única para cada usuario
-String testCompletedKey(String email) => 'test_completed_${email.trim()}';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  // ignore: library_private_types_in_public_api
   _LoginScreenState createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final AuthService _authService = AuthService();
+
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
   String _emailError = '';
   String _passwordError = '';
   bool _isLoading = false;
+  bool _obscurePassword = true;
 
-  @override
-  void initState() {
-    super.initState();
-    loadDatabase();
-    // removeAllUsers();
-    // showAllSharedPreferences();
-  }
-
-  /// Método para validar el inicio de sesión
-  void _login() async {
+  /// Método para validar los campos antes de iniciar sesión
+  bool _validateFields() {
     setState(() {
       _emailError =
           _emailController.text.isEmpty ? 'El correo es obligatorio' : '';
@@ -43,68 +31,40 @@ class _LoginScreenState extends State<LoginScreen> {
               : '';
     });
 
-    if (_emailError.isEmpty && _passwordError.isEmpty) {
-      setState(() {
-        _isLoading = true;
-      });
+    return _emailError.isEmpty && _passwordError.isEmpty;
+  }
 
-      await Future.delayed(const Duration(seconds: 2));
-      await loadDatabase();
+  /// Método para iniciar sesión con Firebase
+  void _login() async {
+    if (_validateFields()) {
+      setState(() => _isLoading = true);
 
-      final userIndex = fakeDatabase.indexWhere(
-        (user) => user['email'] == _emailController.text.trim(),
+      String? error = await _authService.loginUser(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
       );
 
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
 
-      if (userIndex != -1) {
-        final user = fakeDatabase[userIndex];
-
-        if (user['password'] == _passwordController.text) {
-          await _saveUserSession(user);
-
-          final prefs = await SharedPreferences.getInstance();
-          // Usamos una clave única para este usuario
-          final String key = testCompletedKey(user['email']);
-
-          // Si el usuario es nuevo, forzamos test_completed a false y actualizamos el usuario
-          if (user['isFirstTime'] == true) {
-            await prefs.setBool(key, false);
-            fakeDatabase[userIndex]['isFirstTime'] = false;
-            await saveDatabase();
-            Navigator.pushReplacementNamed(context, '/level_test');
-          } else {
-            // Para un usuario ya existente, se lee el valor asociado a su clave única
-            bool testCompleted = prefs.getBool(key) ?? false;
-            print(
-              "Valor de test_completed para ${user['email']}: $testCompleted",
-            );
-
-            if (testCompleted) {
-              Navigator.pushReplacementNamed(context, '/home');
-            } else {
-              Navigator.pushReplacementNamed(context, '/level_test');
-            }
-          }
-        } else {
-          setState(() {
-            _passwordError = 'Contraseña incorrecta';
-          });
-        }
+      if (error == null) {
+        _showSuccessSnackbar();
+        Navigator.pushReplacementNamed(context, '/home'); // Redirige a Home
       } else {
         setState(() {
-          _emailError = 'Correo no registrado';
+          _passwordError = error;
         });
       }
     }
   }
 
-  /// Guardar sesión del usuario en `SharedPreferences`
-  Future<void> _saveUserSession(Map<String, dynamic> user) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('loggedInUser', jsonEncode(user));
+  /// Mostrar mensaje de éxito
+  void _showSuccessSnackbar() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Inicio de sesión exitoso"),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
   @override
@@ -165,18 +125,45 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 16),
                       TextField(
                         controller: _passwordController,
+                        obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
                           prefixIcon: const Icon(Icons.lock),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                           errorText:
                               _passwordError.isNotEmpty ? _passwordError : null,
                         ),
-                        obscureText: true,
                       ),
-                      const SizedBox(height: 24),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/forgotPassword');
+                          },
+                          child: const Text(
+                            '¿Olvidaste tu contraseña?',
+                            style: TextStyle(
+                              color: Color.fromARGB(255, 6, 59, 84),
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
                       ElevatedButton(
                         onPressed: _isLoading ? null : _login,
                         style: ElevatedButton.styleFrom(
@@ -203,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: TextStyle(fontSize: 18),
                                 ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 0),
                       TextButton(
                         onPressed:
                             _isLoading

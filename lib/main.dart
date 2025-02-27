@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/firebase_options.dart';
+import 'package:uapa_app/screens/forgot_password_screen.dart';
 import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
@@ -43,7 +44,7 @@ class OrtoMindApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
         '/home': (context) => const HomeScreen(), // Pantalla principal
-        '/level_test': (context) => const LevelTestScreen(), // Nueva ruta
+        // '/level_test': (context) => const LevelTestScreen(), // Nueva ruta
         '/test-results':
             (context) => TestResultsScreen(
               score: 0,
@@ -51,6 +52,7 @@ class OrtoMindApp extends StatelessWidget {
               level: '',
               userName: '',
             ), // Nueva ruta
+        '/forgotPassword': (context) => const ForgotPasswordScreen(),
       },
     );
   }
