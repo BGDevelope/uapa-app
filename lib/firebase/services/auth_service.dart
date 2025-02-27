@@ -17,6 +17,9 @@ class AuthService {
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(email: email, password: password);
 
+      // Enviar verificación de correo
+      await userCredential.user!.sendEmailVerification();
+
       // Obtener el UID del usuario creado
       String uid = userCredential.user!.uid;
 
@@ -27,6 +30,7 @@ class AuthService {
         "email": email,
         "userLevel": userLevel,
         "isFirstTime": true,
+        "hasCompletedTest": false,
         "createdAt": DateTime.now().toIso8601String(),
         "updatedAt": DateTime.now().toIso8601String(),
       };
@@ -40,16 +44,53 @@ class AuthService {
     }
   }
 
-  /// Iniciar sesión con Firebase Authentication
+  /// Iniciar sesión solo si el correo está verificado
   Future<String?> loginUser({
     required String email,
     required String password,
   }) async {
     try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      UserCredential userCredential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // Verificar si el usuario ha confirmado su correo
+      if (!userCredential.user!.emailVerified) {
+        // await _auth.signOut();
+        return "Debes verificar tu correo antes de iniciar sesión.";
+      }
+
       return null; // Éxito
     } catch (e) {
       return e.toString(); // Retornar error si ocurre
+    }
+  }
+
+  /// Verificar si el usuario ya ha completado el test
+  Future<bool> hasUserCompletedTest(String uid) async {
+    try {
+      DocumentSnapshot userDoc = await _db.collection("users").doc(uid).get();
+      if (userDoc.exists) {
+        return userDoc['hasCompletedTest'] ?? false;
+      }
+      return false;
+    } catch (e) {
+      print("Error al verificar test completado: $e");
+      return false;
+    }
+  }
+
+  /// Guardar el nivel del usuario en Firestore tras completar el test
+  Future<void> updateUserLevel(String uid, String level) async {
+    try {
+      await _db.collection("users").doc(uid).update({
+        "userLevel": level,
+        "hasCompletedTest": true,
+        "updatedAt": DateTime.now().toIso8601String(),
+      });
+    } catch (e) {
+      print("Error al actualizar nivel del usuario: $e");
     }
   }
 
@@ -61,6 +102,20 @@ class AuthService {
   /// Cerrar sesión
   Future<void> logout() async {
     await _auth.signOut();
+  }
+
+  /// Reenviar correo de verificación
+  Future<String?> sendVerificationEmail() async {
+    try {
+      User? user = _auth.currentUser;
+      if (user != null && !user.emailVerified) {
+        await user.sendEmailVerification();
+        return null; // Éxito
+      }
+      return "El usuario ya ha verificado su correo o no está autenticado.";
+    } catch (e) {
+      return e.toString();
+    }
   }
 
   /// Verifica si el correo está registrado en Firebase Authentication

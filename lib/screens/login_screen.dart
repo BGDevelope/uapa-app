@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
@@ -20,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  /// Método para validar los campos antes de iniciar sesión
+  /// **Método para validar los campos antes de iniciar sesión**
   bool _validateFields() {
     setState(() {
       _emailError =
@@ -34,21 +35,39 @@ class _LoginScreenState extends State<LoginScreen> {
     return _emailError.isEmpty && _passwordError.isEmpty;
   }
 
-  /// Método para iniciar sesión con Firebase
+  /// **Método para iniciar sesión con Firebase y redirigir según estado**
   void _login() async {
-    if (_validateFields()) {
-      setState(() => _isLoading = true);
+    if (!_validateFields()) return;
 
-      String? error = await _authService.loginUser(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+    setState(() => _isLoading = true);
 
-      setState(() => _isLoading = false);
+    String? error = await _authService.loginUser(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
 
-      if (error == null) {
-        _showSuccessSnackbar();
-        Navigator.pushReplacementNamed(context, '/home'); // Redirige a Home
+    setState(() => _isLoading = false);
+
+    if (error == null) {
+      User? user = _authService.getCurrentUser();
+      if (user != null) {
+        if (!user.emailVerified) {
+          _showEmailVerificationDialog(); // 🛠 Muestra el diálogo si el correo no está verificado
+        } else {
+          bool hasCompletedTest = await _authService.hasUserCompletedTest(
+            user.uid,
+          );
+          if (!hasCompletedTest) {
+            Navigator.pushReplacementNamed(context, '/level_test');
+          } else {
+            Navigator.pushReplacementNamed(context, '/home');
+          }
+        }
+      }
+    } else {
+      // 🔹 Si el error es de verificación de correo, mostrar el diálogo
+      if (error == "Debes verificar tu correo antes de iniciar sesión.") {
+        _showEmailVerificationDialog();
       } else {
         setState(() {
           _passwordError = error;
@@ -57,13 +76,54 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Mostrar mensaje de éxito
-  void _showSuccessSnackbar() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Inicio de sesión exitoso"),
-        backgroundColor: Colors.green,
-      ),
+  /// **Mostrar diálogo para reenviar correo de verificación**
+  void _showEmailVerificationDialog() {
+    // Guarda el context actual del widget, que sabemos que está montado.
+    final parentContext = context;
+
+    showDialog(
+      context: parentContext,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text("Verifica tu correo"),
+          content: const Text(
+            "Antes de iniciar sesión, debes verificar tu correo. ¿Quieres que reenviemos el correo de verificación?",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text("Cancelar"),
+            ),
+            TextButton(
+              onPressed: () async {
+                // Cierra el diálogo usando el context del diálogo.
+                Navigator.pop(dialogContext);
+
+                // Ejecuta la acción de reenvío.
+                String? error = await _authService.sendVerificationEmail();
+
+                // Asegúrate de que el widget esté aún montado.
+                if (!mounted) return;
+
+                // Usa el parentContext para mostrar el SnackBar.
+                if (error == null) {
+                  ScaffoldMessenger.of(parentContext).showSnackBar(
+                    const SnackBar(
+                      content: Text("Correo de verificación reenviado."),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(parentContext).showSnackBar(
+                    SnackBar(content: Text(error), backgroundColor: Colors.red),
+                  );
+                }
+              },
+              child: const Text("Reenviar correo"),
+            ),
+          ],
+        );
+      },
     );
   }
 

@@ -82,7 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
 
       if (error == null) {
-        _showSuccessSnackbar();
+        _showVerificationSnackbar(); // Mostrar mensaje de verificación
       } else {
         setState(() {
           _emailError = error;
@@ -91,48 +91,79 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  /// Método que muestra el SnackBar y redirige a login después de 3 segundos
-  void _showSuccessSnackbar() {
+  /// Método que muestra el SnackBar indicando que verifique su correo
+  void _showVerificationSnackbar() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(
-              Icons.check_circle,
-              color: Color.fromARGB(255, 255, 255, 255),
-              size: 24,
-            ),
+            const Icon(Icons.email, color: Colors.white, size: 24),
             const SizedBox(width: 8),
-            const Text(
-              "Cuenta registrada correctamente",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const Spacer(),
-            GestureDetector(
-              onTap: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              },
-              child: const Icon(
-                Icons.close,
-                color: Color.fromARGB(255, 255, 255, 255),
+            const Expanded(
+              child: Text(
+                "Cuenta creada con éxito. Por favor, verifica tu correo antes de iniciar sesión.",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ],
         ),
-        backgroundColor: const Color.fromARGB(218, 14, 228, 25),
+        backgroundColor: Colors.blueAccent,
         behavior: SnackBarBehavior.floating,
         elevation: 6.0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 5),
       ),
     );
 
-    Future.delayed(const Duration(seconds: 3), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (mounted) {
-        Navigator.pop(context);
+        Navigator.pop(context); // Regresar a la pantalla de login
       }
     });
   }
+
+  /// Método que muestra el SnackBar y redirige a login después de 3 segundos
+  // void _showSuccessSnackbar() {
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     SnackBar(
+  //       content: Row(
+  //         children: [
+  //           const Icon(
+  //             Icons.check_circle,
+  //             color: Color.fromARGB(255, 255, 255, 255),
+  //             size: 24,
+  //           ),
+  //           const SizedBox(width: 8),
+  //           const Text(
+  //             "Cuenta registrada correctamente",
+  //             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //           ),
+  //           const Spacer(),
+  //           GestureDetector(
+  //             onTap: () {
+  //               ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  //             },
+  //             child: const Icon(
+  //               Icons.close,
+  //               color: Color.fromARGB(255, 255, 255, 255),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //       backgroundColor: const Color.fromARGB(218, 14, 228, 25),
+  //       behavior: SnackBarBehavior.floating,
+  //       elevation: 6.0,
+  //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+  //       duration: const Duration(seconds: 3),
+  //     ),
+  //   );
+
+  //   Future.delayed(const Duration(seconds: 3), () {
+  //     if (mounted) {
+  //       Navigator.pop(context);
+  //     }
+  //   });
+  // }
 
   @override
   Widget build(BuildContext context) {
