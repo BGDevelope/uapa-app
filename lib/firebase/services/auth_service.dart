@@ -99,6 +99,16 @@ class AuthService {
     return _auth.currentUser;
   }
 
+  Future<Map<String, dynamic>?> getUserData() async {
+    User? user = _auth.currentUser;
+    if (user != null) {
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+      return userDoc.data();
+    }
+    return null;
+  }
+
   /// Cerrar sesión
   Future<void> logout() async {
     await _auth.signOut();

@@ -1,7 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/screens/ranking_screen.dart';
-import 'package:uapa_app/screens/archive/database.dart';
 import 'package:uapa_app/screens/setting/settings_screen.dart';
 import 'package:uapa_app/screens/progress/progress_screen.dart';
 
@@ -31,12 +30,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadUserData() async {
-    final user = await getLoggedInUser();
-    if (user != null) {
+    final authService = AuthService();
+    final userData = await authService.getUserData();
+
+    if (userData != null) {
       setState(() {
-        _userName = user['name'] ?? "Usuario";
-        _avatarPath =
-            user['avatarUrl']?.isNotEmpty == true ? user['avatarUrl'] : null;
+        _userName = userData['name'] ?? "Usuario";
+        _avatarPath = userData['avatarUrl'] ?? null;
       });
     }
   }
@@ -63,9 +63,11 @@ class _HomeScreenState extends State<HomeScreen> {
             radius: 22,
             backgroundColor: Colors.white.withOpacity(0.2),
             backgroundImage:
-                (_avatarPath != null) ? FileImage(File(_avatarPath!)) : null,
+                (_avatarPath != null && _avatarPath!.isNotEmpty)
+                    ? NetworkImage(_avatarPath!) as ImageProvider
+                    : null,
             child:
-                (_avatarPath == null)
+                (_avatarPath == null || _avatarPath!.isEmpty)
                     ? const Icon(Icons.person, color: Colors.white)
                     : null,
           ),
