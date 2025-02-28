@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:flutter_custom_clippers/flutter_custom_clippers.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
 
 class RankingScreen extends StatefulWidget {
   const RankingScreen({Key? key}) : super(key: key);

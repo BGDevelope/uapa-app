@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseStorage _storage = FirebaseStorage.instance;
 
   /// Registrar usuario en Firebase Authentication y guardar en Firestore
   Future<String?> registerUser({
@@ -208,6 +211,86 @@ class AuthService {
       return null; // Éxito
     } catch (e) {
       return e.toString();
+    }
+  }
+
+  /// Subir imagen de perfil a Firebase Storage y obtener la URL
+  Future<String?> uploadProfileImage(File imageFile) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return null;
+
+      String filePath = "profile_pictures/${user.uid}.jpg";
+      UploadTask uploadTask = _storage.ref(filePath).putFile(imageFile);
+
+      TaskSnapshot snapshot = await uploadTask;
+      String downloadUrl = await snapshot.ref.getDownloadURL();
+      return downloadUrl;
+    } catch (e) {
+      print("Error al subir la imagen: $e");
+      return null;
+    }
+  }
+
+  /// Actualizar datos del usuario (nombre, imagen de perfil)
+  Future<void> updateUserProfile({
+    required String name,
+    String? imageUrl,
+  }) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return;
+
+      Map<String, dynamic> updateData = {
+        "name": name,
+        "updatedAt": DateTime.now().toIso8601String(),
+      };
+
+      if (imageUrl != null) {
+        updateData["avatarUrl"] = imageUrl;
+      }
+
+      await _db.collection("users").doc(user.uid).update(updateData);
+    } catch (e) {
+      print("Error al actualizar perfil: $e");
+    }
+  }
+
+  /// Cambiar la contraseña del usuario
+  Future<String?> updateUserPassword(String newPassword) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return "Usuario no autenticado";
+
+      await user.updatePassword(newPassword);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  /// Verificar la contraseña actual y cambiarla si es válida
+  Future<String?> verifyAndChangePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return "Usuario no autenticado";
+
+      AuthCredential credential = EmailAuthProvider.credential(
+        email: user.email!,
+        password: currentPassword,
+      );
+
+      // Reautenticamos al usuario antes de cambiar la contraseña
+      await user.reauthenticateWithCredential(credential);
+
+      // Si la autenticación es exitosa, cambiamos la contraseña
+      await user.updatePassword(newPassword);
+      return null; // Éxito
+    } catch (e) {
+      return "Error al cambiar la contraseña: ${e.toString()}";
     }
   }
 }
