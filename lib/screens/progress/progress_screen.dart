@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/archive/database.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
@@ -13,10 +13,11 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
-  double lecturaProgress = 0.0; // Inicializa en 0
-  double ortografiaProgress = 0.0; // Inicializa en 0
+  double lecturaProgress = 0.0;
+  double ortografiaProgress = 0.0;
   String lecturaLevel = "No evaluado";
   String ortografiaLevel = "No evaluado";
+  bool isLoading = true;
 
   @override
   void initState() {
@@ -24,51 +25,64 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _loadUserProgress();
   }
 
+  /// Obtiene el progreso del usuario desde Firebase
   Future<void> _loadUserProgress() async {
-    final user = await getLoggedInUser();
-    final prefs = await SharedPreferences.getInstance();
-
+    setState(() => isLoading = true);
+    User? user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      setState(() {
-        // 🔹 Primero intentamos obtener el nivel desde SharedPreferences
-        ortografiaLevel =
-            prefs.getString('${user['email']}_level') ??
-            user['level'] ??
-            "No evaluado";
-        lecturaLevel = _mapTestLevel(ortografiaLevel);
+      String uid = user.uid;
+      DocumentSnapshot<Map<String, dynamic>> userProgress =
+          await FirebaseFirestore.instance
+              .collection('test_results')
+              .doc(uid)
+              .get();
 
-        ortografiaProgress = 0.0;
-        lecturaProgress = 0.0;
-      });
-
-      await prefs.setDouble('ortografia_progress', 0.0);
-      await prefs.setDouble('lectura_progress', 0.0);
+      if (userProgress.exists) {
+        setState(() {
+          ortografiaLevel = userProgress.data()?['level'] ?? "No evaluado";
+          lecturaLevel = _mapTestLevel(ortografiaLevel);
+          ortografiaProgress =
+              (userProgress.data()?['ortografia_progress'] ?? 0.0).toDouble();
+          lecturaProgress =
+              (userProgress.data()?['lectura_progress'] ?? 0.0).toDouble();
+        });
+      }
     }
+    setState(() => isLoading = false);
   }
 
+  /// Mapea el nivel obtenido para definir el nivel de lectura
   String _mapTestLevel(String? level) {
     if (level == null || level.trim().isEmpty) {
       return 'No evaluado';
     }
     String cleanedLevel = level.toLowerCase().trim();
-    if (cleanedLevel == 'básico') return 'Básico';
-    if (cleanedLevel == 'intermedio') return 'Básico';
+    if (cleanedLevel == 'básico' || cleanedLevel == 'intermedio')
+      return 'Básico';
     if (cleanedLevel == 'avanzado') return 'Intermedio';
     return 'No evaluado';
   }
 
-  Future<void> _saveProgress(String module, double progress) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(module, progress);
-    setState(() {
-      if (module == 'ortografia_progress') {
-        ortografiaProgress = progress;
-      } else if (module == 'lectura_progress') {
-        lecturaProgress = progress;
-      }
-    });
+  /// Actualiza en Firebase el progreso del módulo indicado
+  Future<void> _updateProgress(String module, double progress) async {
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      String uid = user.uid;
+      await FirebaseFirestore.instance
+          .collection('test_results')
+          .doc(uid)
+          .update({module: progress});
+      setState(() {
+        if (module == 'ortografia_progress') {
+          ortografiaProgress = progress;
+        } else if (module == 'lectura_progress') {
+          lecturaProgress = progress;
+        }
+      });
+    }
   }
 
+  /// Retorna un mensaje motivacional según el progreso total
   String _getMotivationalMessage(double progress) {
     if (progress == 0) {
       return "¡Ahora es el momento de empezar!";
@@ -95,144 +109,141 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return Scaffold(
       backgroundColor: const Color.fromARGB(64, 4, 64, 92),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Mensaje motivacional dinámico
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 20.0,
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    motivationalMessage, // Mensaje motivacional dinámico
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  // Contenedor estilizado para la barra de progreso con fondo degradado y efecto de vidrio
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(15),
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.white.withOpacity(0.1), // Efecto esmerilado
-                          Colors.white.withOpacity(0.05),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black54.withOpacity(
-                            0.2,
-                          ), // Sombra suave
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.2), // Borde sutil
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 15,
-                      vertical: 12,
-                    ),
-                    child: Column(
-                      children: [
-                        // Barra de progreso con diseño mejorado
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: totalProgress,
-                            backgroundColor: Colors.white24,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              Color(0xFFE0A307), // Dorado elegante
-                            ),
-                            minHeight: 14, // Barra más gruesa
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        // Texto del progreso estilizado con efecto de sombra y mayor visibilidad
-                        Text(
-                          "${(totalProgress * 100).toStringAsFixed(0)}% completado",
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black45,
-                                blurRadius: 5,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Lista de módulos
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
+        child:
+            isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
                   children: [
-                    _buildModuleCard(
-                      title: "Mod. Lectura",
-                      progress: lecturaProgress,
-                      level: lecturaLevel,
-                      progressKey: 'lectura_progress',
+                    // Mensaje motivacional y barra de progreso general
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 20.0,
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            motivationalMessage,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(15),
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.white.withOpacity(0.1),
+                                  Colors.white.withOpacity(0.05),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black54.withOpacity(0.2),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.2),
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 12,
+                            ),
+                            child: Column(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: LinearProgressIndicator(
+                                    value: totalProgress,
+                                    backgroundColor: Colors.white24,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          Color(0xFFE0A307),
+                                        ),
+                                    minHeight: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  "${(totalProgress * 100).toStringAsFixed(0)}% completado",
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black45,
+                                        blurRadius: 5,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 20),
-                    _buildModuleCard(
-                      title: "Mod. Ortografía",
-                      progress: ortografiaProgress,
-                      level: ortografiaLevel,
-                      progressKey: 'ortografia_progress',
+                    // Lista de módulos
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            _buildModuleCard(
+                              title: "Mod. Lectura",
+                              progress: lecturaProgress,
+                              level: lecturaLevel,
+                              progressKey: 'lectura_progress',
+                            ),
+                            const SizedBox(height: 20),
+                            _buildModuleCard(
+                              title: "Mod. Ortografía",
+                              progress: ortografiaProgress,
+                              level: ortografiaLevel,
+                              progressKey: 'ortografia_progress',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Botón "Modo desafío"
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 55,
+                        child: ElevatedButton(
+                          onPressed: () {},
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFE0A307),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 4,
+                          ),
+                          child: const Text(
+                            "Modo desafío",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ),
-
-            // Botón "Modo desafío"
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE0A307),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 4,
-                  ),
-                  child: const Text(
-                    "Modo desafío",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -249,7 +260,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
         color: const Color.fromARGB(52, 25, 130, 156),
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
-          BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black38,
+            blurRadius: 6,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Padding(
@@ -292,51 +307,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   const SizedBox(height: 10),
                   ElevatedButton(
                     onPressed: () async {
-                      // Dependiendo del módulo, navegas a la pantalla correspondiente:
+                      double? newProgress;
                       if (title == "Mod. Lectura") {
-                        // Navegar a LecturaExerciseScreen y esperar el nuevo progreso
-                        final double? newProgress =
-                            await Navigator.push<double>(
-                              context,
-                              MaterialPageRoute(
-                                builder:
-                                    (_) => LecturaExerciseScreen(
-                                      initialProgress: progress,
-                                    ),
-                              ),
-                            );
-
-                        // Si regresamos un valor de progreso, lo guardamos
-                        if (newProgress != null) {
-                          _saveProgress(progressKey, newProgress);
-                          setState(() {
-                            if (progressKey == 'lectura_progress') {
-                              lecturaProgress = newProgress;
-                            }
-                          });
-                        }
+                        newProgress = await Navigator.push<double>(
+                          context,
+                          MaterialPageRoute(
+                            builder:
+                                (_) => LecturaExerciseScreen(
+                                  initialProgress: progress,
+                                ),
+                          ),
+                        );
                       } else if (title == "Mod. Ortografía") {
-                        // Navegar a OrtografiaExerciseScreen y esperar el nuevo progreso
-                        final double? newProgress =
-                            await Navigator.push<double>(
-                              context,
-                              MaterialPageRoute(
-                                builder:
-                                    (_) => OrtografiaExerciseScreen(
-                                      initialProgress: progress,
-                                    ),
-                              ),
-                            );
-
-                        // Si regresamos un valor de progreso, lo guardamos
-                        if (newProgress != null) {
-                          _saveProgress(progressKey, newProgress);
-                          setState(() {
-                            if (progressKey == 'ortografia_progress') {
-                              ortografiaProgress = newProgress;
-                            }
-                          });
-                        }
+                        newProgress = await Navigator.push<double>(
+                          context,
+                          MaterialPageRoute(
+                            builder:
+                                (_) => OrtografiaExerciseScreen(
+                                  initialProgress: progress,
+                                ),
+                          ),
+                        );
+                      }
+                      if (newProgress != null) {
+                        await _updateProgress(progressKey, newProgress);
                       }
                     },
                     style: ElevatedButton.styleFrom(

@@ -125,6 +125,16 @@ class AuthService {
     }
   }
 
+  Future<Map<String, dynamic>?> getUserProgress() async {
+    User? user = _auth.currentUser;
+    if (user != null) {
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("test_results").doc(user.uid).get();
+      return userDoc.data();
+    }
+    return null;
+  }
+
   /// Obtener usuario actual
   User? getCurrentUser() {
     return _auth.currentUser;
