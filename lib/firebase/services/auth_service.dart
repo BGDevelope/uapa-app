@@ -94,6 +94,37 @@ class AuthService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getRanking() async {
+    try {
+      QuerySnapshot<Map<String, dynamic>> rankingSnapshot =
+          await _db
+              .collection("test_results")
+              .orderBy(
+                "score",
+                descending: true,
+              ) // Ordenar por puntuación (desc)
+              .orderBy(
+                "timestamp",
+                descending: false,
+              ) // Si hay empate, por fecha (asc)
+              .limit(10) // Limitar a los 10 mejores
+              .get();
+
+      return rankingSnapshot.docs.map((doc) {
+        return {
+          "name": doc.data()["name"] ?? "Usuario",
+          "score": doc.data()["score"] ?? 0,
+          "totalQuestions": doc.data()["totalQuestions"] ?? 1,
+          "level": doc.data()["level"] ?? "Desconocido",
+          "timestamp": doc.data()["timestamp"] ?? Timestamp.now(),
+        };
+      }).toList();
+    } catch (e) {
+      print("Error al obtener ranking: $e");
+      return [];
+    }
+  }
+
   /// Obtener usuario actual
   User? getCurrentUser() {
     return _auth.currentUser;
