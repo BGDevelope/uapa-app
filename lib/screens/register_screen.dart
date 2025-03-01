@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
-import 'package:uapa_app/screens/archive/database.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart'; // Agregado para Firebase
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,6 +10,9 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  // Instanciación del servicio de autenticación de Firebase
+  final AuthService _authService = AuthService();
+
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -25,8 +27,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   /// Método que valida los datos en tiempo real y al presionar el botón
   bool _validateFields() {
-    bool isValid = true;
-
     setState(() {
       _nameError =
           _nameController.text.isEmpty ? 'El nombre es obligatorio' : '';
@@ -37,7 +37,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ? 'Las contraseñas no coinciden'
               : '';
     });
-
     return _nameError.isEmpty &&
         _emailError.isEmpty &&
         _passwordError.isEmpty &&
@@ -52,9 +51,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ).hasMatch(email)) {
       return 'Correo no válido';
     }
-    if (fakeDatabase.any((user) => user['email'] == email)) {
-      return 'El correo ya está registrado';
-    }
+    // Se elimina la validación del fakeDatabase, ya que usaremos Firebase.
     return '';
   }
 
@@ -65,91 +62,108 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return '';
   }
 
-  /// Método que simula el proceso de registro con un loader y alerta de éxito
+  /// Método que registra al usuario utilizando Firebase
   void _register() async {
-  if (_validateFields()) {
-    setState(() {
-      _isLoading = true;
-    });
-
-    await Future.delayed(const Duration(seconds: 2));
-
-    final Map<String, dynamic> newUser = {
-      'name': _nameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'password': _passwordController.text,
-      'isFirstTime': true,  // Guardamos como booleano
-      'userLevel': '',
-    };
-
-    // Cargar la base de datos antes de modificarla
-    await loadDatabase();
-
-    // Verificar si el usuario ya está registrado
-    bool exists = fakeDatabase.any((user) => user['email'] == newUser['email']);
-    if (exists) {
+    if (_validateFields()) {
       setState(() {
-        _emailError = 'El correo ya está registrado';
+        _isLoading = true;
+      });
+
+      // Llamada al método de registro de Firebase
+      String? error = await _authService.registerUser(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        userLevel: '',
+      );
+
+      setState(() {
         _isLoading = false;
       });
-      return;
+
+      if (error == null) {
+        _showVerificationSnackbar(); // Mostrar mensaje de verificación
+      } else {
+        setState(() {
+          _emailError = error;
+        });
+      }
     }
-
-    // Agregar el nuevo usuario a la lista
-    fakeDatabase.add(newUser);
-    await saveDatabase();
-
-    setState(() {
-      _isLoading = false;
-    });
-
-    _showSuccessSnackbar();
   }
-}
 
-
-  /// Método que muestra el SnackBar y redirige a login después de 3 segundos
-  void _showSuccessSnackbar() {
+  /// Método que muestra el SnackBar indicando que verifique su correo
+  void _showVerificationSnackbar() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(
-              Icons.check_circle,
-              color: Color.fromARGB(255, 255, 255, 255),
-              size: 24,
-            ),
+            const Icon(Icons.email, color: Colors.white, size: 24),
             const SizedBox(width: 8),
-            const Text(
-              "Cuenta registrada correctamente",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const Spacer(),
-            GestureDetector(
-              onTap: () {
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              },
-              child: const Icon(
-                Icons.close,
-                color: Color.fromARGB(255, 255, 255, 255),
+            const Expanded(
+              child: Text(
+                "Cuenta creada con éxito. Por favor, verifica tu correo antes de iniciar sesión.",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ],
         ),
-        backgroundColor: const Color.fromARGB(126, 28, 108, 145),
+        backgroundColor: Colors.blueAccent,
         behavior: SnackBarBehavior.floating,
         elevation: 6.0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 5),
       ),
     );
 
-    Future.delayed(const Duration(seconds: 3), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (mounted) {
-        Navigator.pop(context);
+        Navigator.pop(context); // Regresar a la pantalla de login
       }
     });
   }
+
+  /// Método que muestra el SnackBar y redirige a login después de 3 segundos
+  // void _showSuccessSnackbar() {
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     SnackBar(
+  //       content: Row(
+  //         children: [
+  //           const Icon(
+  //             Icons.check_circle,
+  //             color: Color.fromARGB(255, 255, 255, 255),
+  //             size: 24,
+  //           ),
+  //           const SizedBox(width: 8),
+  //           const Text(
+  //             "Cuenta registrada correctamente",
+  //             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //           ),
+  //           const Spacer(),
+  //           GestureDetector(
+  //             onTap: () {
+  //               ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  //             },
+  //             child: const Icon(
+  //               Icons.close,
+  //               color: Color.fromARGB(255, 255, 255, 255),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //       backgroundColor: const Color.fromARGB(218, 14, 228, 25),
+  //       behavior: SnackBarBehavior.floating,
+  //       elevation: 6.0,
+  //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+  //       duration: const Duration(seconds: 3),
+  //     ),
+  //   );
+
+  //   Future.delayed(const Duration(seconds: 3), () {
+  //     if (mounted) {
+  //       Navigator.pop(context);
+  //     }
+  //   });
+  // }
 
   @override
   Widget build(BuildContext context) {
