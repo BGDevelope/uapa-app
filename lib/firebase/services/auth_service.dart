@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -102,26 +103,29 @@ class AuthService {
       QuerySnapshot<Map<String, dynamic>> rankingSnapshot =
           await _db
               .collection("test_results")
-              .orderBy(
-                "score",
-                descending: true,
-              ) // Ordenar por puntuación (desc)
-              .orderBy(
-                "timestamp",
-                descending: false,
-              ) // Si hay empate, por fecha (asc)
-              .limit(10) // Limitar a los 10 mejores
+              .orderBy("score", descending: true)
+              .orderBy("timestamp", descending: false)
+              .limit(10)
               .get();
 
-      return rankingSnapshot.docs.map((doc) {
-        return {
-          "name": doc.data()["name"] ?? "Usuario",
-          "score": doc.data()["score"] ?? 0,
-          "totalQuestions": doc.data()["totalQuestions"] ?? 1,
-          "level": doc.data()["level"] ?? "Desconocido",
-          "timestamp": doc.data()["timestamp"] ?? Timestamp.now(),
-        };
-      }).toList();
+      List<Map<String, dynamic>> ranking = [];
+
+      for (var doc in rankingSnapshot.docs) {
+        Map<String, dynamic> data = doc.data();
+
+        // Obtener el nombre desde "users" en caso de ser necesario
+        String uid = doc.id;
+        DocumentSnapshot<Map<String, dynamic>> userDoc =
+            await _db.collection("users").doc(uid).get();
+
+        if (userDoc.exists && userDoc.data()?["name"] != null) {
+          data["name"] = userDoc.data()?["name"];
+        }
+
+        ranking.add(data);
+      }
+
+      return ranking;
     } catch (e) {
       print("Error al obtener ranking: $e");
       return [];
@@ -143,6 +147,7 @@ class AuthService {
     return _auth.currentUser;
   }
 
+  /// Obtener datos del usuario desde Firestore
   Future<Map<String, dynamic>?> getUserData() async {
     User? user = _auth.currentUser;
     if (user != null) {
@@ -151,6 +156,75 @@ class AuthService {
       return userDoc.data();
     }
     return null;
+  }
+
+  /// Subir imagen de perfil a Firebase Storage y obtener la URL
+  Future<String?> uploadProfileImage(File imageFile) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return null;
+
+      String filePath = "profile_pictures/${user.uid}.jpg";
+      UploadTask uploadTask = _storage.ref(filePath).putFile(imageFile);
+
+      TaskSnapshot snapshot = await uploadTask;
+      String downloadUrl = await snapshot.ref.getDownloadURL();
+      return downloadUrl;
+    } catch (e) {
+      print("Error al subir la imagen: $e");
+      return null;
+    }
+  }
+
+  /// Actualizar datos del usuario (nombre, imagen de perfil)
+  Future<void> updateUserProfile({
+    required String name,
+    String? imageUrl,
+  }) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return;
+
+      Map<String, dynamic> updateData = {
+        "name": name,
+        "updatedAt": DateTime.now().toIso8601String(),
+      };
+
+      if (imageUrl != null) {
+        updateData["avatarUrl"] = imageUrl;
+      }
+
+      // Actualizar el nombre en la colección "users"
+      await _db.collection("users").doc(user.uid).update(updateData);
+
+      // También actualizar en la colección "test_results"
+      DocumentSnapshot testDoc =
+          await _db.collection("test_results").doc(user.uid).get();
+
+      if (testDoc.exists) {
+        await _db.collection("test_results").doc(user.uid).update({
+          "name": name,
+        });
+        print("✅ Nombre actualizado en test_results");
+      }
+
+      print("✅ Datos actualizados en users y test_results");
+    } catch (e) {
+      print("❌ Error al actualizar Firestore: $e");
+    }
+  }
+
+  /// Cambiar la contraseña del usuario
+  Future<String?> updateUserPassword(String newPassword) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return "Usuario no autenticado";
+
+      await user.updatePassword(newPassword);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
   }
 
   /// Cerrar sesión
@@ -214,62 +288,6 @@ class AuthService {
     }
   }
 
-  /// Subir imagen de perfil a Firebase Storage y obtener la URL
-  Future<String?> uploadProfileImage(File imageFile) async {
-    try {
-      User? user = _auth.currentUser;
-      if (user == null) return null;
-
-      String filePath = "profile_pictures/${user.uid}.jpg";
-      UploadTask uploadTask = _storage.ref(filePath).putFile(imageFile);
-
-      TaskSnapshot snapshot = await uploadTask;
-      String downloadUrl = await snapshot.ref.getDownloadURL();
-      return downloadUrl;
-    } catch (e) {
-      print("Error al subir la imagen: $e");
-      return null;
-    }
-  }
-
-  /// Actualizar datos del usuario (nombre, imagen de perfil)
-  Future<void> updateUserProfile({
-    required String name,
-    String? imageUrl,
-  }) async {
-    try {
-      User? user = _auth.currentUser;
-      if (user == null) return;
-
-      Map<String, dynamic> updateData = {
-        "name": name,
-        "updatedAt": DateTime.now().toIso8601String(),
-      };
-
-      if (imageUrl != null) {
-        updateData["avatarUrl"] = imageUrl;
-      }
-
-      await _db.collection("users").doc(user.uid).update(updateData);
-    } catch (e) {
-      print("Error al actualizar perfil: $e");
-    }
-  }
-
-  /// Cambiar la contraseña del usuario
-  Future<String?> updateUserPassword(String newPassword) async {
-    try {
-      User? user = _auth.currentUser;
-      if (user == null) return "Usuario no autenticado";
-
-      await user.updatePassword(newPassword);
-      return null;
-    } catch (e) {
-      return e.toString();
-    }
-  }
-
-  /// Verificar la contraseña actual y cambiarla si es válida
   Future<String?> verifyAndChangePassword(
     String currentPassword,
     String newPassword,
