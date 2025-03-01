@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:uapa_app/screens/progress/mod-orto/orto_level_screen.dart';
 
 class OrtografiaExerciseScreen extends StatefulWidget {
   final double initialProgress;
@@ -13,6 +16,7 @@ class OrtografiaExerciseScreen extends StatefulWidget {
 
 class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   late List<bool> _exerciseCompletion;
+  late List<bool> _isUnlocked; // 🔓 Controla qué niveles están habilitados
 
   @override
   void initState() {
@@ -22,12 +26,31 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
       100,
       (index) => index < completedCount,
     );
+    _isUnlocked = List<bool>.generate(
+      100,
+      (index) => index == 0 || _exerciseCompletion[index - 1],
+    );
   }
 
   void _toggleExercise(int index) {
+    if (!_isUnlocked[index]) return; // ❌ Bloquear niveles no desbloqueados
+
     setState(() {
       _exerciseCompletion[index] = !_exerciseCompletion[index];
+
+      // 🔓 Desbloquear el siguiente ejercicio si este se ha completado
+      if (_exerciseCompletion[index] &&
+          index < _exerciseCompletion.length - 1) {
+        _isUnlocked[index + 1] = true;
+      }
     });
+    // Abrir nueva pantalla con el nivel específico
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrtografiaLevelScreen(levelNumber: index + 1),
+      ),
+    );
   }
 
   double get _progress {
@@ -149,6 +172,8 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                 itemCount: 100,
                 itemBuilder: (context, index) {
                   bool completed = _exerciseCompletion[index];
+                  bool unlocked = _isUnlocked[index];
+
                   return GestureDetector(
                     onTap: () => _toggleExercise(index),
                     child: AnimatedContainer(
@@ -157,11 +182,24 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                         shape: BoxShape.circle,
                         color:
                             completed
-                                ? const Color(0xFF21BF73) // Verde elegante
-                                : Colors.white.withOpacity(0.9),
+                                ? const Color(
+                                  0xFF21BF73,
+                                ) // ✅ Verde si está completado
+                                : unlocked
+                                ? Colors.white.withOpacity(
+                                  0.9,
+                                ) // 🔓 Normal si está desbloqueado
+                                : Colors.grey.withOpacity(
+                                  0.5,
+                                ), // 🚫 Gris si está bloqueado
                         border: Border.all(
                           color:
-                              completed ? Colors.transparent : Colors.black26,
+                              completed
+                                  ? Colors.transparent
+                                  : unlocked
+                                  ? Colors.black26
+                                  : Colors
+                                      .grey, // 🛑 Bordes grises si está bloqueado
                           width: 2,
                         ),
                         boxShadow:
@@ -181,7 +219,13 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                           '${index + 1}',
                           style: TextStyle(
                             fontSize: 18,
-                            color: completed ? Colors.white : Colors.black87,
+                            color:
+                                completed
+                                    ? Colors.white
+                                    : unlocked
+                                    ? Colors.black87
+                                    : Colors
+                                        .grey, // 🔴 Texto gris si está bloqueado
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -196,7 +240,15 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
 
             // Botón para terminar y guardar progreso
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
+                User? user = FirebaseAuth.instance.currentUser;
+                if (user != null) {
+                  String uid = user.uid;
+                  await FirebaseFirestore.instance
+                      .collection('test_results')
+                      .doc(uid)
+                      .update({"ortografia_progress": _progress});
+                }
                 Navigator.pop(context, _progress);
               },
               style: ElevatedButton.styleFrom(
@@ -219,6 +271,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                 ),
               ),
             ),
+
             const SizedBox(height: 10),
           ],
         ),
