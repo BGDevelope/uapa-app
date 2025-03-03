@@ -1,11 +1,9 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:uapa_app/screens/login_screen.dart';
-import 'package:uapa_app/screens/archive/database.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uapa_app/screens/tests/question_bank.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uapa_app/screens/tests/test_results_screen.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
 class LevelTestScreen extends StatefulWidget {
@@ -17,33 +15,26 @@ class LevelTestScreen extends StatefulWidget {
 
 class _LevelTestScreenState extends State<LevelTestScreen>
     with SingleTickerProviderStateMixin {
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
   int _score = 0;
   int _currentQuestion = 0;
   bool _isAnswered = false;
   late List<Map<String, dynamic>> _questions;
 
-  final AudioPlayer _audioPlayer = AudioPlayer();
-
-  // Animación del fondo
+  // Animación de fondo
   late AnimationController _bgController;
   late Animation<Alignment> _bgAnimation;
 
-  // Timer (por ejemplo, 10 segundos por pregunta)
   Timer? _timer;
   int _timeLeft = 10;
   final int _maxTime = 10;
-  bool _hasWarned = false; // Bandera para reproducir el sonido solo una vez
+  bool _hasWarned = false;
 
   @override
   void initState() {
     super.initState();
-    // Inicializar las preguntas aleatorias
-    _questions = getRandomQuestions();
-
-    // Marcar el test como "en progreso"
-    _setTestInProgress();
-
-    // Inicializar la animación del fondo
+    _questions = getRandomQuestions(); // 🔹 Obtener preguntas aleatorias
     _bgController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 5),
@@ -54,7 +45,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     ).animate(CurvedAnimation(parent: _bgController, curve: Curves.easeInOut));
     _bgController.repeat(reverse: true);
 
-    // Iniciar el timer para la primera pregunta
     _startTimer();
   }
 
@@ -66,18 +56,12 @@ class _LevelTestScreenState extends State<LevelTestScreen>
     super.dispose();
   }
 
-  Future<void> _setTestInProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('test_in_progress', true);
-  }
-
   void _playSound(bool isCorrect) async {
     String assetPath =
         isCorrect ? "sounds/correct.mp3" : "sounds/incorrect.mp3";
     await _audioPlayer.play(AssetSource(assetPath));
   }
 
-  // Función para reproducir el sonido de advertencia
   void _playWarningSound() async {
     await _audioPlayer.play(AssetSource("sounds/warning.wav"));
   }
@@ -85,7 +69,7 @@ class _LevelTestScreenState extends State<LevelTestScreen>
   void _startTimer() {
     setState(() {
       _timeLeft = _maxTime;
-      _hasWarned = false; // Reiniciamos la bandera para la nueva pregunta
+      _hasWarned = false;
     });
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -93,14 +77,13 @@ class _LevelTestScreenState extends State<LevelTestScreen>
         setState(() {
           _timeLeft--;
         });
-        // Si quedan 5 segundos y aún no se ha reproducido el sonido de advertencia
         if (_timeLeft == 5 && !_hasWarned) {
           _hasWarned = true;
           _playWarningSound();
         }
       } else {
         _timer?.cancel();
-        _answerQuestion(-1); // Marcar respuesta incorrecta por no contestar
+        _answerQuestion(-1);
       }
     });
   }
@@ -124,13 +107,14 @@ class _LevelTestScreenState extends State<LevelTestScreen>
           _currentQuestion++;
           _isAnswered = false;
         });
-        _startTimer(); // Reinicia el timer para la siguiente pregunta
+        _startTimer();
       } else {
         _showFinalScore();
       }
     });
   }
 
+  /// 🔹 **Guardar el nivel en Firestore y redirigir**
   void _showFinalScore() async {
     String level;
     if (_score <= 2) {
@@ -141,53 +125,43 @@ class _LevelTestScreenState extends State<LevelTestScreen>
       level = 'Avanzado';
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    Map<String, dynamic>? user = await getLoggedInUser();
-
+    User? user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      int index = fakeDatabase.indexWhere(
-        (element) => element['email'] == user['email'],
-      );
-      if (index != -1) {
-        fakeDatabase[index]['score'] = _score;
-        fakeDatabase[index]['totalQuestions'] = _questions.length;
-        fakeDatabase[index]['level'] = level;
-        fakeDatabase[index]['timestamp'] =
-            DateTime.now().millisecondsSinceEpoch;
-        await saveDatabase();
+      String uid = user.uid;
+      String name =
+          user.displayName ?? "Usuario"; // 🔹 Obtener nombre del usuario
+
+      // 🔹 Si `displayName` está vacío, obtenerlo de Firestore
+      if (name == "Usuario") {
+        DocumentSnapshot userDoc =
+            await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        if (userDoc.exists) {
+          name = userDoc.get('name') ?? "Usuario";
+        }
       }
 
-      String key = testCompletedKey(user['email']);
-      bool hasCompletedTestBefore = prefs.getBool(key) ?? false;
+      // 🔹 Guardar en Firestore
+      await FirebaseFirestore.instance.collection('test_results').doc(uid).set({
+        "uid": uid,
+        "name": name, // 🔹 Guardar nombre
+        "score": _score,
+        "totalQuestions": _questions.length,
+        "level": level,
+        "timestamp": Timestamp.now(),
+      });
 
-      // 🔹 Guardamos el nivel en SharedPreferences
-      await prefs.setString('${user['email']}_level', level);
-      await prefs.setBool(key, true);
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        "userLevel": level,
+        "hasCompletedTest": true,
+      });
 
+      // 🔹 Ir a resultados
       if (mounted) {
-        if (hasCompletedTestBefore) {
-          // 🔹 Si el usuario ya completó el test en una sesión anterior, lo enviamos a la pantalla principal
-          Navigator.pushReplacementNamed(context, '/home');
-        } else {
-          // 🔹 Si es la primera vez completando el test en esta sesión, mostramos la pantalla de resultados
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder:
-                  (context) => TestResultsScreen(
-                    score: _score,
-                    totalQuestions: _questions.length,
-                    level: level,
-                    userName: user['name'] ?? 'Usuario',
-                  ),
-            ),
-          );
-        }
+        Navigator.pushReplacementNamed(context, '/test-results');
       }
     }
   }
 
-  /// Widget para mostrar el timer en un reloj circular
   Widget buildTimer() {
     double percent = _timeLeft / _maxTime;
     return CircularPercentIndicator(
@@ -235,10 +209,8 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Reloj circular para el tiempo restante
                       buildTimer(),
                       const SizedBox(height: 20),
-                      // Texto de "Pregunta X de Y"
                       Text(
                         "Pregunta ${_currentQuestion + 1} de ${_questions.length}",
                         style: const TextStyle(
@@ -248,7 +220,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                         ),
                       ),
                       const SizedBox(height: 10),
-                      // Barra de progreso
                       SizedBox(
                         width: 200,
                         child: LinearProgressIndicator(
@@ -260,7 +231,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                         ),
                       ),
                       const SizedBox(height: 30),
-                      // Contenedor para la pregunta
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -285,7 +255,6 @@ class _LevelTestScreenState extends State<LevelTestScreen>
                         ),
                       ),
                       const SizedBox(height: 20),
-                      // Botones para las opciones
                       ...List.generate(
                         _questions[_currentQuestion]['options'].length,
                         (index) {
