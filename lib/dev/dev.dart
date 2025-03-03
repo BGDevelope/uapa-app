@@ -1,228 +1,169 @@
-import 'package:flutter/material.dart';
-import 'package:percent_indicator/linear_percent_indicator.dart';
-import 'package:percent_indicator/circular_percent_indicator.dart';
-import 'package:flutter_custom_clippers/flutter_custom_clippers.dart';
+// import 'dart:convert';
+// import 'package:cloud_firestore/cloud_firestore.dart';
+// import 'package:firebase_auth/firebase_auth.dart';
+// import 'package:flutter/material.dart';
+// import 'package:uapa_app/firebase/services/openai/api_openai.dart';
 
-class TestResultsScreen extends StatefulWidget {
-  final int score;
-  final int totalQuestions;
-  final String level;
-  final String userName;
+// class OrtografiaQuizScreen extends StatefulWidget {
+//   final int level;
 
-  const TestResultsScreen({
-    super.key,
-    required this.score,
-    required this.totalQuestions,
-    required this.level,
-    required this.userName,
-  });
+//   const OrtografiaQuizScreen({Key? key, required this.level}) : super(key: key);
 
-  @override
-  _TestResultsScreenState createState() => _TestResultsScreenState();
-}
+//   @override
+//   _OrtografiaQuizScreenState createState() => _OrtografiaQuizScreenState();
+// }
 
-class _TestResultsScreenState extends State<TestResultsScreen> {
-  // Define el gradiente y el color de progreso según el nivel
-  late Gradient waveGradient;
-  late Color progressColor;
+// class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
+//   late List<bool> _exerciseCompletion;
+//   late List<bool> _isUnlocked;
+//   List<int> _completedLevels = []; // 🔹 Lista de niveles completados
 
-  @override
-  void initState() {
-    super.initState();
-    _assignColorsByLevel();
-  }
+//   @override
+//   void initState() {
+//     super.initState();
+//     _loadUserProgress();
+//   }
 
-  void _assignColorsByLevel() {
-    switch (widget.level.toLowerCase()) {
-      case 'básico':
-        // Gradiente rojizo
-        waveGradient = const LinearGradient(
-          colors: [Color(0xFFFF5252), Color(0xFFF44336)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-        // Progreso en tonos rojos
-        progressColor = Colors.redAccent;
-        break;
+//   /// 🔹 Cargar progreso desde Firebase
+//   Future<void> _loadUserProgress() async {
+//     User? user = FirebaseAuth.instance.currentUser;
+//     if (user != null) {
+//       DocumentSnapshot<Map<String, dynamic>> userDoc =
+//           await FirebaseFirestore.instance
+//               .collection('test_results')
+//               .doc(user.uid)
+//               .get();
 
-      case 'intermedio':
-        // Gradiente azul (el que tenías)
-        waveGradient = const LinearGradient(
-          colors: [Color(0xFF00ACC1), Color(0xFF006064)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-        // Progreso en tonos azul-cian
-        progressColor = Colors.cyanAccent;
-        break;
+//       if (userDoc.exists) {
+//         _completedLevels = List<int>.from(
+//           userDoc.data()?["completed_levels"] ?? [],
+//         );
+//       }
 
-      case 'avanzado':
-        // Gradiente amarillo oscuro
-        waveGradient = const LinearGradient(
-          colors: [Color(0xFFFFD600), Color(0xFFFFAB00)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-        // Progreso en tonos amarillos/naranja
-        progressColor = Colors.amberAccent;
-        break;
+//       setState(() {
+//         _exerciseCompletion = List<bool>.generate(
+//           100,
+//           (index) => _completedLevels.contains(index + 1),
+//         );
+//         _isUnlocked = List<bool>.generate(
+//           100,
+//           (index) => index == 0 || _exerciseCompletion[index - 1],
+//         );
+//       });
+//     }
+//   }
 
-      default:
-        // Por defecto, uso el mismo azul si no coincide el texto del nivel
-        waveGradient = const LinearGradient(
-          colors: [Color(0xFF00ACC1), Color(0xFF006064)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        );
-        progressColor = Colors.greenAccent;
-    }
-  }
+//   void _toggleExercise(int index) {
+//     if (!_isUnlocked[index]) return;
 
-  @override
-  Widget build(BuildContext context) {
-    double percentage = widget.score / widget.totalQuestions;
+//     Navigator.push(
+//       context,
+//       MaterialPageRoute(builder: (_) => OrtografiaQuizScreen(level: index + 1)),
+//     ).then((result) {
+//       if (result != null) _loadUserProgress(); // 🔄 Recargar progreso al volver
+//     });
+//   }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF063B54),
-      body: Stack(
-        children: [
-          // Onda superior con gradiente que depende del nivel
-          ClipPath(
-            clipper: WaveClipperTwo(flip: true, reverse: false),
-            child: Container(
-              height: 200,
-              decoration: BoxDecoration(gradient: waveGradient),
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "¡Evaluación de Nivel, ${widget.userName}!",
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 40),
+//   @override
+//   Widget build(BuildContext context) {
+//     return Scaffold(
+//       body: Container(
+//         decoration: BoxDecoration(
+//           gradient: LinearGradient(
+//             colors: [Color(0xFF022B3A), Color(0xFF03434A)],
+//             begin: Alignment.topCenter,
+//             end: Alignment.bottomCenter,
+//           ),
+//         ),
+//         padding: const EdgeInsets.all(16.0),
+//         child: Column(
+//           children: [
+//             // 🏆 Indicador de progreso
+//             Container(
+//               padding: const EdgeInsets.all(16),
+//               decoration: BoxDecoration(
+//                 color: Colors.white.withOpacity(0.1),
+//                 borderRadius: BorderRadius.circular(15),
+//               ),
+//               child: Column(
+//                 children: [
+//                   Text(
+//                     'Progreso: ${_completedLevels.length} / 100 niveles',
+//                     style: const TextStyle(
+//                       fontSize: 20,
+//                       fontWeight: FontWeight.bold,
+//                       color: Colors.white,
+//                     ),
+//                   ),
+//                 ],
+//               ),
+//             ),
+//             const SizedBox(height: 20),
 
-                    // Indicador circular
-                    CircularPercentIndicator(
-                      radius: 100.0,
-                      lineWidth: 15.0,
-                      animation: true,
-                      animationDuration: 1200,
-                      percent: percentage,
-                      center: Text(
-                        "${(percentage * 100).toStringAsFixed(0)}%",
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      circularStrokeCap: CircularStrokeCap.round,
-                      progressColor: progressColor, // color dinámico
-                      backgroundColor: Colors.white24,
-                    ),
-                    const SizedBox(height: 30),
+//             // 🔢 Grid de niveles
+//             Expanded(
+//               child: GridView.builder(
+//                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+//                   crossAxisCount: 5,
+//                   crossAxisSpacing: 12,
+//                   mainAxisSpacing: 12,
+//                 ),
+//                 itemCount: 100,
+//                 itemBuilder: (context, index) {
+//                   bool completed = _exerciseCompletion[index];
+//                   bool unlocked = _isUnlocked[index];
 
-                    // Tarjeta contenedora del nivel y barra de progreso lineal
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.3),
-                            blurRadius: 8,
-                            offset: const Offset(2, 2),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            "Nivel Asignado: ${widget.level}",
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Barra de nivel
-                          LinearPercentIndicator(
-                            lineHeight: 18.0,
-                            percent: percentage,
-                            barRadius: const Radius.circular(10),
-                            backgroundColor: Colors.white24,
-                            progressColor: progressColor, // color dinámico
-                            animation: true,
-                            animationDuration: 1000,
-                          ),
-                          const SizedBox(height: 16),
-
-                          Text(
-                            "Puntuación: ${widget.score} / ${widget.totalQuestions}",
-                            style: const TextStyle(
-                              fontSize: 20,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-
-                    // Botón para volver a Home
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pushReplacementNamed(context, '/home');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 14,
-                        ),
-                        backgroundColor: progressColor, // color dinámico
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 5,
-                      ),
-                      child: const Text(
-                        "Ir a la Página Principal",
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.black87,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 40),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+//                   return GestureDetector(
+//                     onTap: () => _toggleExercise(index),
+//                     child: AnimatedContainer(
+//                       duration: const Duration(milliseconds: 300),
+//                       decoration: BoxDecoration(
+//                         shape: BoxShape.circle,
+//                         color:
+//                             completed
+//                                 ? const Color(
+//                                   0xFF21BF73,
+//                                 ) // ✅ Verde si completado
+//                                 : unlocked
+//                                 ? Colors.white.withOpacity(
+//                                   0.9,
+//                                 ) // 🔓 Normal si desbloqueado
+//                                 : Colors.grey.withOpacity(
+//                                   0.5,
+//                                 ), // 🚫 Gris si bloqueado
+//                         border: Border.all(
+//                           color:
+//                               completed
+//                                   ? Colors.transparent
+//                                   : unlocked
+//                                   ? Colors.black26
+//                                   : Colors.grey,
+//                           width: 2,
+//                         ),
+//                       ),
+//                       child: Center(
+//                         child: Text(
+//                           '${index + 1}',
+//                           style: TextStyle(
+//                             fontSize: 18,
+//                             color:
+//                                 completed
+//                                     ? Colors.white
+//                                     : unlocked
+//                                     ? Colors.black87
+//                                     : Colors.grey,
+//                             fontWeight: FontWeight.bold,
+//                           ),
+//                         ),
+//                       ),
+//                     ),
+//                   );
+//                 },
+//               ),
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }

@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
+import 'package:uapa_app/screens/progress/mod-orto/ortografia_results_screen.dart';
 
 class OrtografiaQuizScreen extends StatefulWidget {
   final int level;
@@ -16,6 +19,8 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   int _currentQuestionIndex = 0;
   int _score = 0;
   bool _isLoading = true;
+  List<String> _userAnswers =
+      []; // 🔹 Lista para guardar las respuestas del usuario
 
   @override
   void initState() {
@@ -23,18 +28,23 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     _loadQuestions();
   }
 
-  /// 🔹 Cargar preguntas de OpenAI según el nivel
+  /// Cargar preguntas de OpenAI según el nivel
   Future<void> _loadQuestions() async {
     String response = await assistentIA(
       '/orthographyTest',
       widget.level.toString(),
     );
 
-    print(
-      "🔍 Respuesta de OpenAI: $response",
-    ); // 🛠️ Agregar esto para depuración
-
     try {
+      response = response.trim();
+      if (response.startsWith("```json")) {
+        response = response.substring(7);
+      }
+      if (response.endsWith("```")) {
+        response = response.substring(0, response.length - 3);
+      }
+
+      response = utf8.decode(response.runes.toList());
       final data = jsonDecode(response);
       setState(() {
         _questions = List<Map<String, dynamic>>.from(data["questions"]);
@@ -45,8 +55,9 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     }
   }
 
-  /// 🔹 Verificar respuesta y avanzar a la siguiente pregunta
+  /// Verificar respuesta y avanzar
   void _answerQuestion(String selectedAnswer) {
+    _userAnswers.add(selectedAnswer); // Agrega la respuesta del usuario
     if (_questions[_currentQuestionIndex]["correctAnswer"] == selectedAnswer) {
       _score += 1;
     }
@@ -60,28 +71,46 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     }
   }
 
-  /// 🔹 Mostrar resultados y desbloquear nivel si el usuario aprueba
-  void _showResults() {
+  /// Mostrar resultados
+  void _showResults() async {
     double finalScore = (_score / _questions.length) * 100;
+    List<Map<String, dynamic>> incorrectAnswers = [];
 
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text("Resultados"),
-            content: Text(
-              "Tu puntuación final es: ${finalScore.toStringAsFixed(2)}%",
+    // Guardar respuestas incorrectas
+    for (int i = 0; i < _questions.length; i++) {
+      if (_questions[i]["correctAnswer"] != _userAnswers[i]) {
+        incorrectAnswers.add({
+          "question": _questions[i]["question"],
+          "userAnswer": _userAnswers[i],
+          "correctAnswer": _questions[i]["correctAnswer"],
+        });
+      }
+    }
+
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      String uid = user.uid;
+      DocumentReference userRef = FirebaseFirestore.instance
+          .collection('test_results')
+          .doc(uid);
+
+      await userRef.update({
+        "ortografia_progress": FieldValue.increment(0.01),
+        "completed_levels": FieldValue.arrayUnion([widget.level]),
+      });
+    }
+
+    // 🚀 Redirigir a la nueva pantalla de resultados
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) => OrtografiaResultsScreen(
+              level: widget.level,
+              finalScore: finalScore,
+              incorrectAnswers: incorrectAnswers,
             ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.pop(context, finalScore);
-                },
-                child: const Text("Aceptar"),
-              ),
-            ],
-          ),
+      ),
     );
   }
 
@@ -91,32 +120,117 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    Map<String, dynamic> currentQuestion = _questions[_currentQuestionIndex];
+    double progressValue =
+        (_currentQuestionIndex + 1) /
+        (_questions.isNotEmpty ? _questions.length : 1);
+
+    final currentQuestion = _questions[_currentQuestionIndex];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Nivel ${widget.level} - Evaluación"),
-        backgroundColor: Colors.blueGrey[900],
-        centerTitle: true,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              currentQuestion["question"],
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            ...currentQuestion["options"].map<Widget>((option) {
-              return ElevatedButton(
-                onPressed: () => _answerQuestion(option),
-                child: Text(option),
-              );
-            }).toList(),
-          ],
+      // Fondo con gradiente
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF07202A), Color(0xFF0B2833)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Encabezado
+              Container(
+                height: kToolbarHeight,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                color: const Color(0xFF07202A),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "Nivel ${widget.level} - Evaluación",
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Barra de progreso
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: progressValue,
+                    minHeight: 8,
+                    backgroundColor: Colors.grey.shade800,
+                    color: const Color(0xFFF9A825),
+                  ),
+                ),
+              ),
+
+              // Pregunta
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      Card(
+                        color: Colors.white.withOpacity(0.1),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Text(
+                            currentQuestion["question"],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Opciones
+                      ...currentQuestion["options"].map<Widget>((option) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => _answerQuestion(option),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFF9A825),
+                              foregroundColor: Colors.black87,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: Text(
+                              option,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,7 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/progress/mod-orto/orto_level_screen.dart';
+import 'package:uapa_app/screens/progress/mod-orto/orto_quiz_screen.dart';
 
 class OrtografiaExerciseScreen extends StatefulWidget {
   final double initialProgress;
@@ -15,44 +13,55 @@ class OrtografiaExerciseScreen extends StatefulWidget {
 }
 
 class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
+  /// Marca cuáles ejercicios están completados
   late List<bool> _exerciseCompletion;
-  late List<bool> _isUnlocked; // 🔓 Controla qué niveles están habilitados
+
+  /// Controla qué niveles están habilitados (desbloqueados)
+  late List<bool> _isUnlocked;
+
+  /// Almacena los resultados obtenidos para cada nivel (clave: nivel, valor: resultado)
+  Map<int, Map<String, dynamic>> _levelResults = {};
 
   @override
   void initState() {
     super.initState();
     int completedCount = (widget.initialProgress * 100).round();
+
     _exerciseCompletion = List<bool>.generate(
       100,
       (index) => index < completedCount,
     );
+
     _isUnlocked = List<bool>.generate(
       100,
       (index) => index == 0 || _exerciseCompletion[index - 1],
     );
   }
 
-  void _toggleExercise(int index) {
-    if (!_isUnlocked[index]) return; // ❌ Bloquear niveles no desbloqueados
+  /// Acción al pulsar sobre un ejercicio
+  Future<void> _toggleExercise(int index) async {
+    // Si no está desbloqueado, no hace nada
+    if (!_isUnlocked[index]) return;
 
-    setState(() {
-      _exerciseCompletion[index] = !_exerciseCompletion[index];
-
-      // 🔓 Desbloquear el siguiente ejercicio si este se ha completado
-      if (_exerciseCompletion[index] &&
-          index < _exerciseCompletion.length - 1) {
-        _isUnlocked[index + 1] = true;
-      }
-    });
-    // Abrir nueva pantalla con el nivel específico
-    Navigator.push(
+    // Navega a la pantalla de quiz y espera la puntuación final
+    final double? finalScore = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => OrtografiaLevelScreen(levelNumber: index + 1),
-      ),
+      MaterialPageRoute(builder: (_) => OrtografiaQuizScreen(level: index + 1)),
     );
+
+    // Solo marcamos como completado si la puntuación fue 100%
+    if (finalScore != null && finalScore == 100) {
+      setState(() {
+        _exerciseCompletion[index] = true;
+        // Desbloquear el siguiente nivel si existe
+        if (index < 99) {
+          _isUnlocked[index + 1] = true;
+        }
+      });
+    }
   }
 
+  /// Porcentaje completado (0.0 a 1.0)
   double get _progress {
     return _exerciseCompletion.where((e) => e).length / 100.0;
   }
@@ -60,16 +69,16 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // AppBar con fondo degradado y sin sombra
       appBar: AppBar(
-        backgroundColor:
-            Colors.transparent, // Fondo transparente para el degradado
-        elevation: 0, // Eliminamos la sombra original
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
                 Color(0xFF022B3A), // Azul oscuro elegante
-                Color.fromARGB(255, 3, 67, 80), // Azul más claro para resaltar
+                const Color(0xFF063B54), // Azul más claro para resaltar
               ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -85,9 +94,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
         ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back, size: 28, color: Colors.white),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Ejercicios de Ortografía',
@@ -107,10 +114,11 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
         centerTitle: true,
       ),
 
+      // Cuerpo con gradiente
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF022B3A), Color.fromARGB(255, 3, 62, 73)],
+            colors: [const Color(0xFF063B54), Color.fromARGB(255, 3, 62, 73)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -118,7 +126,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // Indicador de progreso elegante
+            // Indicador de progreso
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -184,22 +192,17 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             completed
                                 ? const Color(
                                   0xFF21BF73,
-                                ) // ✅ Verde si está completado
+                                ) // Verde si está completado
                                 : unlocked
-                                ? Colors.white.withOpacity(
-                                  0.9,
-                                ) // 🔓 Normal si está desbloqueado
-                                : Colors.grey.withOpacity(
-                                  0.5,
-                                ), // 🚫 Gris si está bloqueado
+                                ? Colors.white.withOpacity(0.9) // Desbloqueado
+                                : Colors.grey.withOpacity(0.5), // Bloqueado
                         border: Border.all(
                           color:
                               completed
                                   ? Colors.transparent
                                   : unlocked
                                   ? Colors.black26
-                                  : Colors
-                                      .grey, // 🛑 Bordes grises si está bloqueado
+                                  : Colors.grey,
                           width: 2,
                         ),
                         boxShadow:
@@ -224,8 +227,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                                     ? Colors.white
                                     : unlocked
                                     ? Colors.black87
-                                    : Colors
-                                        .grey, // 🔴 Texto gris si está bloqueado
+                                    : Colors.grey,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -233,42 +235,6 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                     ),
                   );
                 },
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Botón para terminar y guardar progreso
-            ElevatedButton(
-              onPressed: () async {
-                User? user = FirebaseAuth.instance.currentUser;
-                if (user != null) {
-                  String uid = user.uid;
-                  await FirebaseFirestore.instance
-                      .collection('test_results')
-                      .doc(uid)
-                      .update({"ortografia_progress": _progress});
-                }
-                Navigator.pop(context, _progress);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color.fromARGB(255, 204, 122, 7),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 14,
-                ),
-                elevation: 5,
-              ),
-              child: const Text(
-                'Terminar y guardar progreso',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
               ),
             ),
 
