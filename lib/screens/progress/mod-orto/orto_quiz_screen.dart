@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
 import 'package:uapa_app/screens/progress/mod-orto/ortografia_results_screen.dart';
 
@@ -19,8 +22,10 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   int _currentQuestionIndex = 0;
   int _score = 0;
   bool _isLoading = true;
-  List<String> _userAnswers =
-      []; // 🔹 Lista para guardar las respuestas del usuario
+  List<String> _userAnswers = [];
+  Timer? _timer;
+  int _timeLeft = 30;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
   @override
   void initState() {
@@ -28,55 +33,87 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     _loadQuestions();
   }
 
-  /// Cargar preguntas de OpenAI según el nivel
   Future<void> _loadQuestions() async {
     String response = await assistentIA(
       '/orthographyTest',
       widget.level.toString(),
     );
-
     try {
       response = response.trim();
-      if (response.startsWith("```json")) {
-        response = response.substring(7);
-      }
-      if (response.endsWith("```")) {
+      if (response.startsWith("```json")) response = response.substring(7);
+      if (response.endsWith("```"))
         response = response.substring(0, response.length - 3);
-      }
-
       response = utf8.decode(response.runes.toList());
+
       final data = jsonDecode(response);
       setState(() {
         _questions = List<Map<String, dynamic>>.from(data["questions"]);
         _isLoading = false;
+        _startTimer();
       });
     } catch (e) {
       print("❌ Error al cargar preguntas: $e");
     }
   }
 
-  /// Verificar respuesta y avanzar
+  void _startTimer() {
+    _timer?.cancel();
+    setState(() => _timeLeft = 30);
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_timeLeft == 10) {
+        _playWarningSound();
+      }
+      if (_timeLeft == 0) {
+        timer.cancel();
+        _stopWarningSound();
+        _answerQuestion("Tiempo agotado");
+      } else {
+        setState(() => _timeLeft--);
+      }
+    });
+  }
+
+  /// **Reproduce el sonido de advertencia cuando el tiempo llega a 10**
+  Future<void> _playWarningSound() async {
+    try {
+      await _audioPlayer.stop(); // Detiene cualquier sonido previo
+      await _audioPlayer.play(AssetSource('sounds/warning.wav'));
+    } catch (e) {
+      print("🔊 Error al reproducir sonido: $e");
+    }
+  }
+
+  /// **Detiene el sonido cuando se cambia de pregunta**
+  Future<void> _stopWarningSound() async {
+    try {
+      await _audioPlayer.stop();
+    } catch (e) {
+      print("🔇 Error al detener sonido: $e");
+    }
+  }
+
   void _answerQuestion(String selectedAnswer) {
-    _userAnswers.add(selectedAnswer); // Agrega la respuesta del usuario
+    _stopWarningSound(); // Detiene el sonido cuando cambia de pregunta
+    _userAnswers.add(selectedAnswer);
     if (_questions[_currentQuestionIndex]["correctAnswer"] == selectedAnswer) {
       _score += 1;
     }
-
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
         _currentQuestionIndex++;
+        _startTimer();
       });
     } else {
       _showResults();
     }
   }
 
-  /// Mostrar resultados
   void _showResults() async {
+    _timer?.cancel();
     double finalScore = (_score / _questions.length) * 100;
     List<Map<String, dynamic>> incorrectAnswers = [];
 
-    // Guardar respuestas incorrectas
     for (int i = 0; i < _questions.length; i++) {
       if (_questions[i]["correctAnswer"] != _userAnswers[i]) {
         incorrectAnswers.add({
@@ -93,14 +130,12 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
       DocumentReference userRef = FirebaseFirestore.instance
           .collection('test_results')
           .doc(uid);
-
       await userRef.update({
         "ortografia_progress": FieldValue.increment(0.01),
         "completed_levels": FieldValue.arrayUnion([widget.level]),
       });
     }
 
-    // 🚀 Redirigir a la nueva pantalla de resultados
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -115,23 +150,50 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   }
 
   @override
+  void dispose() {
+    _timer?.cancel();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    double progressValue =
-        (_currentQuestionIndex + 1) /
-        (_questions.isNotEmpty ? _questions.length : 1);
-
     final currentQuestion = _questions[_currentQuestionIndex];
 
     return Scaffold(
-      // Fondo con gradiente
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: Text(
+          "Nivel ${widget.level}",
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF022B3A), Color(0xFF063B54)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+        centerTitle: true,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, size: 28, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF07202A), Color(0xFF0B2833)],
+            colors: [Color(0xFF022B3A), Color(0xFF063B54)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -139,54 +201,62 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Encabezado
-              Container(
-                height: kToolbarHeight,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                color: const Color(0xFF07202A),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                child: Column(
                   children: [
-                    Text(
-                      "Nivel ${widget.level} - Evaluación",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    LinearProgressIndicator(
+                      value: (_currentQuestionIndex + 1) / _questions.length,
+                      backgroundColor: Colors.grey[700],
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.orange,
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "Pregunta ${_currentQuestionIndex + 1}/${_questions.length}",
+                          style: const TextStyle(
+                            color: Color.fromARGB(115, 255, 255, 255),
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          "⏳ $_timeLeft s",
+                          style: TextStyle(
+                            color:
+                                _timeLeft <= 10
+                                    ? Colors.redAccent
+                                    : Colors.greenAccent,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-
-              // Barra de progreso
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: progressValue,
-                    minHeight: 8,
-                    backgroundColor: Colors.grey.shade800,
-                    color: const Color(0xFFF9A825),
-                  ),
-                ),
-              ),
-
-              // Pregunta
+              const SizedBox(height: 50),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
                       Card(
                         color: Colors.white.withOpacity(0.1),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        elevation: 0,
+                        elevation: 5,
                         child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: const EdgeInsets.all(16),
                           child: Text(
                             currentQuestion["question"],
                             style: const TextStyle(
@@ -199,8 +269,6 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-
-                      // Opciones
                       ...currentQuestion["options"].map<Widget>((option) {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -208,8 +276,8 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                           child: ElevatedButton(
                             onPressed: () => _answerQuestion(option),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF9A825),
-                              foregroundColor: Colors.black87,
+                              backgroundColor: Colors.orangeAccent,
+                              foregroundColor: Colors.black,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),

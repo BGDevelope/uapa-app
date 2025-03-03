@@ -13,18 +13,16 @@ class OrtografiaExerciseScreen extends StatefulWidget {
 }
 
 class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
-  /// Marca cuáles ejercicios están completados
   late List<bool> _exerciseCompletion;
-
-  /// Controla qué niveles están habilitados (desbloqueados)
   late List<bool> _isUnlocked;
-
-  /// Almacena los resultados obtenidos para cada nivel (clave: nivel, valor: resultado)
-  Map<int, Map<String, dynamic>> _levelResults = {};
+  late ScrollController _scrollController; // 🔹 ScrollController agregado
+  int _nextLevel = 0; //  Nivel siguiente a completar
 
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController(); // Inicializa el ScrollController
+
     int completedCount = (widget.initialProgress * 100).round();
 
     _exerciseCompletion = List<bool>.generate(
@@ -36,32 +34,51 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
       100,
       (index) => index == 0 || _exerciseCompletion[index - 1],
     );
+
+    //  Encontrar el primer nivel no completado y desbloqueado
+    _nextLevel = _exerciseCompletion.indexWhere((completed) => !completed);
+    if (_nextLevel == -1) _nextLevel = 0;
+
+    // Desplazar automáticamente al nivel que debe completarse
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToLevel(_nextLevel);
+    });
   }
 
-  /// Acción al pulsar sobre un ejercicio
-  Future<void> _toggleExercise(int index) async {
-    // Si no está desbloqueado, no hace nada
+  /// 🔹 Función para hacer scroll hasta el nivel a ejecutar
+  void _scrollToLevel(int levelIndex) {
+    double rowHeight = 80.0; // Altura aproximada de cada fila
+    double scrollOffset = (levelIndex ~/ 5) * rowHeight;
+
+    _scrollController.animateTo(
+      scrollOffset,
+      duration: Duration(milliseconds: 600),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  /// 🔹 Función para iniciar el ejercicio
+  Future<void> _startExercise(int index) async {
     if (!_isUnlocked[index]) return;
 
-    // Navega a la pantalla de quiz y espera la puntuación final
     final double? finalScore = await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => OrtografiaQuizScreen(level: index + 1)),
     );
 
-    // Solo marcamos como completado si la puntuación fue 100%
     if (finalScore != null && finalScore == 100) {
       setState(() {
         _exerciseCompletion[index] = true;
-        // Desbloquear el siguiente nivel si existe
         if (index < 99) {
           _isUnlocked[index + 1] = true;
+          _nextLevel = index + 1;
+          _scrollToLevel(_nextLevel); //  Actualiza el scroll al nuevo nivel
         }
       });
     }
   }
 
-  /// Porcentaje completado (0.0 a 1.0)
+  /// 🔹 Porcentaje completado
   double get _progress {
     return _exerciseCompletion.where((e) => e).length / 100.0;
   }
@@ -69,27 +86,17 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // AppBar con fondo degradado y sin sombra
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+
         elevation: 0,
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Color(0xFF022B3A), // Azul oscuro elegante
-                const Color(0xFF063B54), // Azul más claro para resaltar
-              ],
+              colors: [Color(0xFF022B3A), Color(0xFF063B54)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 8,
-                offset: Offset(0, 4),
-              ),
-            ],
           ),
         ),
         leading: IconButton(
@@ -102,23 +109,14 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
             fontSize: 22,
             fontWeight: FontWeight.bold,
             color: Colors.white,
-            shadows: [
-              Shadow(
-                color: Colors.black45,
-                blurRadius: 5,
-                offset: Offset(1, 2),
-              ),
-            ],
           ),
         ),
         centerTitle: true,
       ),
-
-      // Cuerpo con gradiente
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [const Color(0xFF063B54), Color.fromARGB(255, 3, 62, 73)],
+            colors: [Color(0xFF063B54), Color.fromARGB(255, 3, 62, 73)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -126,20 +124,12 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // Indicador de progreso
+            // 🔵 Indicador de progreso
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: Colors.white.withOpacity(0.3)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black45.withOpacity(0.2),
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
-                  ),
-                ],
               ),
               child: Column(
                 children: [
@@ -168,11 +158,12 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Grid de 100 ejercicios
+            //  Grid de 100 ejercicios con scroll automático
             Expanded(
               child: GridView.builder(
+                controller: _scrollController, // 🔹 Asigna el controlador
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 5, // 5 columnas
+                  crossAxisCount: 5,
                   childAspectRatio: 1,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
@@ -183,7 +174,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                   bool unlocked = _isUnlocked[index];
 
                   return GestureDetector(
-                    onTap: () => _toggleExercise(index),
+                    onTap: () => _startExercise(index),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       decoration: BoxDecoration(
@@ -192,10 +183,21 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             completed
                                 ? const Color(
                                   0xFF21BF73,
-                                ) // Verde si está completado
+                                ) // ✅ Verde si está completado
                                 : unlocked
-                                ? Colors.white.withOpacity(0.9) // Desbloqueado
-                                : Colors.grey.withOpacity(0.5), // Bloqueado
+                                ? (index == _nextLevel
+                                    ? Color.fromARGB(
+                                      255,
+                                      255,
+                                      255,
+                                      255,
+                                    ) //  Amarillo para resaltar el nivel activo
+                                    : Colors.white.withOpacity(
+                                      0.9,
+                                    )) // 🔓 Normal si está desbloqueado
+                                : Colors.grey.withOpacity(
+                                  0.5,
+                                ), // 🚫 Gris si está bloqueado
                         border: Border.all(
                           color:
                               completed
@@ -226,7 +228,9 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                                 completed
                                     ? Colors.white
                                     : unlocked
-                                    ? Colors.black87
+                                    ? (index == _nextLevel
+                                        ? Colors.black
+                                        : Colors.black87)
                                     : Colors.grey,
                             fontWeight: FontWeight.bold,
                           ),
@@ -237,7 +241,6 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                 },
               ),
             ),
-
             const SizedBox(height: 10),
           ],
         ),
