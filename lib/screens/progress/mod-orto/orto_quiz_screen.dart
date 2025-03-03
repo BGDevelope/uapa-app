@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -34,11 +33,12 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   }
 
   Future<void> _loadQuestions() async {
-    String response = await assistentIA(
-      '/orthographyTest',
-      widget.level.toString(),
-    );
     try {
+      String response = await assistentIA(
+        '/orthographyTest',
+        widget.level.toString(),
+      );
+
       response = response.trim();
       if (response.startsWith("```json")) response = response.substring(7);
       if (response.endsWith("```"))
@@ -46,8 +46,22 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
       response = utf8.decode(response.runes.toList());
 
       final data = jsonDecode(response);
+      List<Map<String, dynamic>> fetchedQuestions =
+          List<Map<String, dynamic>>.from(data["questions"]);
+
+      // Asegurar que siempre haya exactamente 15 preguntas
+      if (fetchedQuestions.length < 15) {
+        while (fetchedQuestions.length < 15) {
+          fetchedQuestions.addAll(
+            fetchedQuestions.take(15 - fetchedQuestions.length),
+          );
+        }
+      } else if (fetchedQuestions.length > 15) {
+        fetchedQuestions = fetchedQuestions.sublist(0, 15);
+      }
+
       setState(() {
-        _questions = List<Map<String, dynamic>>.from(data["questions"]);
+        _questions = fetchedQuestions;
         _isLoading = false;
         _startTimer();
       });

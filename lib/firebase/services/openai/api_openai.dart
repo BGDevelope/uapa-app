@@ -45,26 +45,35 @@ String getPrompt(String command, String argument) {
   switch (command) {
     case '/orthographyTest':
       return '''
-      Genera 15 preguntas para evaluar el nivel de ortografía de un usuario. 
-      Usa el siguiente criterio de dificultad basado en el nivel:
+      Genera 15 preguntas variadas para evaluar la ortografía de un usuario según su nivel de dificultad. 
+      Las preguntas deben abordar errores comunes y reglas ortográficas específicas.
 
-      - Nivel 1: Errores ortográficos comunes y reglas básicas.
-      - Nivel 2: Reglas de acentuación, tildes diacríticas y conjugaciones.
-      - Nivel 3: Palabras homónimas, palabras con doble significado.
-      - Nivel 4+: Reglas complejas, ortografía avanzada.
-
-      Devuelve las preguntas en formato JSON con las siguientes llaves:
-
-      questions: [
-        {
-          "question": "Pregunta de ortografía",
-          "options": ["Opción 1", "Opción 2", "Opción 3"],
-          "correctAnswer": "Opción correcta"
-        },
-        ...
-      ]
+      **Criterios de dificultad por nivel:**
       
-      Usa este nivel de dificultad: $argument
+      - **Nivel 1 (Básico):** Errores ortográficos frecuentes, uso correcto de "b" y "v", "c" y "s", tildes básicas.
+      - **Nivel 2 (Intermedio):** Uso de tildes diacríticas, conjugación verbal, uso de la "h" y diptongos/triptongos.
+      - **Nivel 3 (Avanzado):** Palabras homófonas, palabras con doble significado, uso de mayúsculas y puntuación.
+      - **Nivel 4+ (Experto):** Reglas ortográficas avanzadas, excepciones lingüísticas, vocabulario complejo.
+
+      **Formato de salida esperado en JSON:**
+      
+      {
+        "questions": [
+          {
+            "question": "¿Cuál es la forma correcta?",
+            "options": ["Opción 1", "Opción 2", "Opción 3"],
+            "correctAnswer": "Opción correcta",
+            "explanation": "Explicación breve de la respuesta correcta"
+          },
+          ...
+        ]
+      }
+
+      **Nivel de dificultad solicitado:** $argument
+      
+      Asegúrate de que las preguntas sean desafiantes pero comprensibles y que el formato JSON sea válido.
+      `;
+
       ''';
 
     default:
