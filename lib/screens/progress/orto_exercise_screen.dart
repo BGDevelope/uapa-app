@@ -58,6 +58,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   }
 
   /// 🔹 Función para iniciar el ejercicio
+  /// 🔹 Función para iniciar el ejercicio
   Future<void> _startExercise(int index) async {
     if (!_isUnlocked[index]) return;
 
@@ -66,7 +67,8 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
       MaterialPageRoute(builder: (_) => OrtografiaQuizScreen(level: index + 1)),
     );
 
-    if (finalScore != null && finalScore == 100) {
+    if (finalScore != null && finalScore >= 70) {
+      // ✔ Solo se completa si el puntaje es 70% o más
       setState(() {
         _exerciseCompletion[index] = true;
         if (index < 99) {

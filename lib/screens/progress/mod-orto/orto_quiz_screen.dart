@@ -144,13 +144,18 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
       DocumentReference userRef = FirebaseFirestore.instance
           .collection('test_results')
           .doc(uid);
-      await userRef.update({
-        "ortografia_progress": FieldValue.increment(0.01),
-        "completed_levels": FieldValue.arrayUnion([widget.level]),
-      });
+
+      // ✔ Solo incrementa el progreso si supera el 70%
+      if (finalScore >= 70) {
+        await userRef.update({
+          "ortografia_progress": FieldValue.increment(0.01),
+          "completed_levels": FieldValue.arrayUnion([widget.level]),
+        });
+      }
     }
 
     Navigator.pushReplacement(
+      // ignore: use_build_context_synchronously
       context,
       MaterialPageRoute(
         builder:

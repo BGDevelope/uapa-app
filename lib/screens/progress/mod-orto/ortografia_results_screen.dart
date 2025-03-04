@@ -15,11 +15,16 @@ class OrtografiaResultsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    bool hasPassed = finalScore >= 70; // ✔ Define si el usuario aprobó o no
+
     return Scaffold(
       body: Container(
+        width:
+            double
+                .infinity, // 🔹 Asegura que el contenedor ocupe toda la pantalla
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF07202A), Color(0xFF0B2833)],
+            colors: [Color(0xFF022B3A), Color(0xFF022B3A)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -27,15 +32,18 @@ class OrtografiaResultsScreen extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              // 🏆 Encabezado de felicitaciones
-              Container(
+              // 🏆 Encabezado de felicitaciones o mensaje de reintento
+              Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    const Text(
-                      "¡Evaluación Completada!",
-                      style: TextStyle(
-                        fontSize: 26,
+                    Text(
+                      hasPassed
+                          ? "¡Felicidades! Has completado el nivel 🎉"
+                          : "¡Debes intentarlo nuevamente!",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
@@ -52,15 +60,15 @@ class OrtografiaResultsScreen extends StatelessWidget {
                 ),
               ),
 
-              // 📊 Resultado visual
+              // 📊 Resultado visual con color dinámico
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: CircleAvatar(
                   radius: 60,
                   backgroundColor:
-                      finalScore >= 80
-                          ? Colors.greenAccent[400] // Verde si pasó el nivel
-                          : Colors.redAccent[400], // Rojo si falló
+                      hasPassed
+                          ? Colors.greenAccent[400]
+                          : Colors.redAccent[400],
                   child: Text(
                     "${finalScore.toStringAsFixed(0)}%",
                     style: const TextStyle(
@@ -72,85 +80,99 @@ class OrtografiaResultsScreen extends StatelessWidget {
                 ),
               ),
 
-              // ❌ Respuestas incorrectas para repaso
-              if (incorrectAnswers.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text(
-                    "Respuestas incorrectas:",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: incorrectAnswers.length,
-                    itemBuilder: (context, index) {
-                      final question = incorrectAnswers[index];
-                      return Card(
-                        color: Colors.white.withOpacity(0.1),
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        child: ListTile(
-                          title: Text(
-                            question["question"],
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Tu respuesta: ${question["userAnswer"]}",
-                                style: const TextStyle(color: Colors.redAccent),
-                              ),
-                              Text(
-                                "Respuesta correcta: ${question["correctAnswer"]}",
-                                style: const TextStyle(
-                                  color: Colors.greenAccent,
+              // 📌 Contenido principal (evita espacios en blanco)
+              Expanded(
+                child:
+                    hasPassed && incorrectAnswers.isNotEmpty
+                        ? Column(
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Text(
+                                "Respuestas incorrectas:",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white70,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+                            ),
+                            Expanded(
+                              child: ListView.builder(
+                                itemCount: incorrectAnswers.length,
+                                itemBuilder: (context, index) {
+                                  final question = incorrectAnswers[index];
+                                  return Card(
+                                    color: Colors.white.withOpacity(0.1),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 6,
+                                    ),
+                                    child: ListTile(
+                                      title: Text(
+                                        question["question"],
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Tu respuesta: ${question["userAnswer"]}",
+                                            style: const TextStyle(
+                                              color: Colors.redAccent,
+                                            ),
+                                          ),
+                                          Text(
+                                            "Respuesta correcta: ${question["correctAnswer"]}",
+                                            style: const TextStyle(
+                                              color: Colors.greenAccent,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        )
+                        : const SizedBox(), // 🔹 Evita espacios innecesarios cuando se reprueba
+              ),
 
-              // 🔄 Botón para regresar a los niveles
+              // 🔄 Botón para reintentar o continuar
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: ElevatedButton(
-                  // En OrtografiaResultsScreen:
-                  // En OrtografiaResultsScreen:
                   onPressed: () async {
-                    // 1) Limpia toda la pila y ve a la pantalla Home
+                    // Si reprobó, vuelve a intentar el nivel, si aprobó, regresa a los niveles
                     await Navigator.pushNamedAndRemoveUntil(
                       context,
                       '/home',
                       (route) => false,
                     );
 
-                    // 2) Luego, desde Home, empuja la pantalla de ejercicios
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder:
                             (_) => OrtografiaExerciseScreen(
-                              initialProgress: level / 100.0,
+                              initialProgress:
+                                  hasPassed
+                                      ? level / 100.0
+                                      : (level - 1) / 100.0,
                             ),
                       ),
                     );
                   },
-
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orangeAccent,
+                    backgroundColor:
+                        hasPassed
+                            ? Colors.orangeAccent
+                            : const Color.fromARGB(255, 179, 15, 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -159,9 +181,13 @@ class OrtografiaResultsScreen extends StatelessWidget {
                       vertical: 14,
                     ),
                   ),
-                  child: const Text(
-                    "Volver a los niveles",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  child: Text(
+                    hasPassed ? "Volver a los niveles" : "Reintentar",
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
