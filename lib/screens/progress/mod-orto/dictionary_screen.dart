@@ -33,12 +33,33 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
   }
 
   getMeaningWord() async {
+    String wordSearched = _controller.text.trim();
+
+    if (wordSearched.isEmpty) {
+      setState(() {
+        searchWord = {}; // Limpia los resultados anteriores
+        examples = [];
+      });
+
+      // Muestra un mensaje si el campo está vacío
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Por favor, ingresa una palabra antes de buscar.',
+            style: TextStyle(fontSize: 16, color: Colors.white),
+          ),
+          backgroundColor: Colors.redAccent,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       isLoading = true;
       searchWord = {};
     });
 
-    String wordSearched = _controller.text.trim();
     String result = await assistentIA('/dictionary', wordSearched);
     result = decodeText(
       result.replaceAll('```json', '').replaceAll('```', '').trim(),
@@ -48,7 +69,10 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
 
     setState(() {
       searchWord = jsonDecode(result);
-      examples = searchWord['examples'] ?? [];
+
+      // Verifica que 'examples' sea una lista antes de asignarla
+      examples = (searchWord['examples'] is List) ? searchWord['examples'] : [];
+
       isLoading = false;
     });
   }
@@ -135,7 +159,10 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
             const SizedBox(height: 15),
             const Text(
               "Buscando...",
-              style: TextStyle(color: Colors.white70, fontSize: 18),
+              style: TextStyle(
+                color: Color.fromARGB(255, 255, 255, 255),
+                fontSize: 18,
+              ),
             ),
           ],
         ),
@@ -214,7 +241,10 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
                 const SizedBox(height: 5),
                 Text(
                   content,
-                  style: const TextStyle(fontSize: 16, color: Colors.white70),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color.fromARGB(255, 255, 255, 255),
+                  ),
                 ),
               ],
             ),
@@ -250,7 +280,10 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Text(
                 "• $item",
-                style: const TextStyle(fontSize: 18, color: Colors.white70),
+                style: const TextStyle(
+                  fontSize: 18,
+                  color: Color.fromARGB(255, 255, 255, 255),
+                ),
               ),
             );
           }).toList(),
