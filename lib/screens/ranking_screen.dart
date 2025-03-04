@@ -25,16 +25,19 @@ class _RankingScreenState extends State<RankingScreen> {
     final authService = AuthService();
     List<Map<String, dynamic>> fetchedRanking = await authService.getRanking();
 
-    setState(() {
-      // Filtramos para mostrar solo niveles "intermedio" y "avanzado"
-      rankingData =
-          fetchedRanking.where((item) {
-            String level = item['level'].toString().toLowerCase();
-            return level == 'intermedio' || level == 'avanzado';
-          }).toList();
+    // Verifica si el widget todavía esta en el árbol
+    if (mounted) {
+      setState(() {
+        // Filtramos para mostrar solo niveles "intermedio" y "avanzado"
+        rankingData =
+            fetchedRanking.where((item) {
+              String level = item['level'].toString().toLowerCase();
+              return level == 'intermedio' || level == 'avanzado';
+            }).toList();
 
-      _isLoading = false;
-    });
+        _isLoading = false;
+      });
+    }
   }
 
   /// 🔹 Color del indicador según el nivel
