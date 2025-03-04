@@ -13,6 +13,40 @@ class OrtografiaResultsScreen extends StatelessWidget {
     required this.incorrectAnswers,
   }) : super(key: key);
 
+  /// 🔹 Método para obtener las estrellas según la puntuación
+  Widget _getStars() {
+    int stars;
+    if (finalScore >= 95) {
+      stars = 3; // ⭐⭐⭐
+    } else if (finalScore >= 80) {
+      stars = 2; // ⭐⭐
+    } else if (finalScore >= 70) {
+      stars = 1; // ⭐
+    } else {
+      stars = 0; // ❌ No pasa
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(
+        3, // Siempre se muestran tres estrellas
+        (index) => Icon(
+          Icons.star,
+          color:
+              index < stars
+                  ? Colors.amber
+                  : const Color.fromARGB(
+                    78,
+                    194,
+                    187,
+                    187,
+                  ), // Las estrellas vacías son grises
+          size: 40,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     bool hasPassed = finalScore >= 70; // ✔ Define si el usuario aprobó o no
@@ -60,23 +94,29 @@ class OrtografiaResultsScreen extends StatelessWidget {
                 ),
               ),
 
-              // 📊 Resultado visual con color dinámico
+              // 📊 Resultado visual con color dinámico y estrellas
               Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: CircleAvatar(
-                  radius: 60,
-                  backgroundColor:
-                      hasPassed
-                          ? Colors.greenAccent[400]
-                          : Colors.redAccent[400],
-                  child: Text(
-                    "${finalScore.toStringAsFixed(0)}%",
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 60,
+                      backgroundColor:
+                          hasPassed
+                              ? Colors.greenAccent[400]
+                              : Colors.redAccent[400],
+                      child: Text(
+                        "${finalScore.toStringAsFixed(0)}%",
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                    _getStars(), // 🔹 Muestra las estrellas dinámicamente
+                  ],
                 ),
               ),
 
@@ -103,7 +143,12 @@ class OrtografiaResultsScreen extends StatelessWidget {
                                 itemBuilder: (context, index) {
                                   final question = incorrectAnswers[index];
                                   return Card(
-                                    color: Colors.white.withOpacity(0.1),
+                                    color: const Color.fromARGB(
+                                      255,
+                                      137,
+                                      181,
+                                      182,
+                                    ).withOpacity(0.1),
                                     margin: const EdgeInsets.symmetric(
                                       horizontal: 16,
                                       vertical: 6,
@@ -171,7 +216,7 @@ class OrtografiaResultsScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor:
                         hasPassed
-                            ? Colors.orangeAccent
+                            ? const Color.fromARGB(255, 219, 128, 8)
                             : const Color.fromARGB(255, 179, 15, 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
