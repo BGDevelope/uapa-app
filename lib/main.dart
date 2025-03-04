@@ -4,6 +4,7 @@ import 'package:uapa_app/firebase_options.dart';
 import 'package:uapa_app/screens/forgot_password_screen.dart';
 import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
+import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
 import 'package:uapa_app/screens/register_screen.dart';
 import 'package:uapa_app/screens/tests/level_test_screen.dart';
@@ -47,6 +48,7 @@ class OrtoMindApp extends StatelessWidget {
         '/level_test': (context) => const LevelTestScreen(), // Nueva ruta
         '/test-results': (context) => TestResultsScreen(), // Nueva ruta
         '/forgotPassword': (context) => const ForgotPasswordScreen(),
+        '/dictionary': (context) => const DiccionarioApp(),
       },
     );
   }

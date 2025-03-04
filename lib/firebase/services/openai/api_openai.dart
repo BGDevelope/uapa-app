@@ -66,6 +66,18 @@ String getPrompt(String command, String argument) {
       
       Usa este nivel de dificultad: $argument
       ''';
+    case '/dictionary':
+      return '''
+      Actúa como un diccionario de español. Define la palabra "$argument", proporciona su categoría gramatical (sustantivo, verbo, adjetivo, etc.), un sinónimo y tres ejemplos de uso.
+      
+      Enviarás la respuesta en un Json con la siguiente estructura:
+        Llaves:
+          word: Palabra buscada,
+          definition: El significado,
+          category: Categoria gramatical,
+          synonym: Sinonimos,
+          examples: Ejemplos de uso
+      ''';
 
     default:
       return 'Comando no reconocido.';
