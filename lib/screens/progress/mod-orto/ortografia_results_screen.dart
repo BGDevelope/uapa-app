@@ -193,26 +193,33 @@ class OrtografiaResultsScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 child: ElevatedButton(
                   onPressed: () async {
-                    // Si reprobó, vuelve a intentar el nivel, si aprobó, regresa a los niveles
-                    await Navigator.pushNamedAndRemoveUntil(
+                    // 🔸 Primero eliminamos todas las pantallas y volvemos a 'home'
+                    Navigator.popAndPushNamed(
                       context,
                       '/home',
-                      (route) => false,
+                      arguments: {
+                        'initialProgress':
+                            hasPassed ? level / 100.0 : (level - 1) / 100.0,
+                      },
                     );
 
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (_) => OrtografiaExerciseScreen(
-                              initialProgress:
-                                  hasPassed
-                                      ? level / 100.0
-                                      : (level - 1) / 100.0,
-                            ),
-                      ),
-                    );
+                    // 🔸 Luego esperamos un poco antes de intentar la segunda navegación
+                    Future.delayed(Duration(milliseconds: 300), () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder:
+                              (_) => OrtografiaExerciseScreen(
+                                initialProgress:
+                                    hasPassed
+                                        ? level / 100.0
+                                        : (level - 1) / 100.0,
+                              ),
+                        ),
+                      );
+                    });
                   },
+
                   style: ElevatedButton.styleFrom(
                     backgroundColor:
                         hasPassed
