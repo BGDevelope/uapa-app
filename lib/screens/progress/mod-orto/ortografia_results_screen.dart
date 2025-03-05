@@ -217,7 +217,7 @@ class OrtografiaResultsScreen extends StatelessWidget {
                     backgroundColor:
                         hasPassed
                             ? const Color.fromARGB(255, 219, 128, 8)
-                            : const Color.fromARGB(255, 179, 15, 15),
+                            : const Color.fromARGB(255, 246, 62, 62),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

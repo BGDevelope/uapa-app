@@ -295,8 +295,18 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                           child: ElevatedButton(
                             onPressed: () => _answerQuestion(option),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.orangeAccent,
-                              foregroundColor: Colors.black,
+                              backgroundColor: const Color.fromARGB(
+                                255,
+                                247,
+                                151,
+                                27,
+                              ),
+                              foregroundColor: const Color.fromARGB(
+                                255,
+                                255,
+                                255,
+                                255,
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),

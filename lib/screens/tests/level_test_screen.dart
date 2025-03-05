@@ -27,8 +27,8 @@ class _LevelTestScreenState extends State<LevelTestScreen>
   late Animation<Alignment> _bgAnimation;
 
   Timer? _timer;
-  int _timeLeft = 10;
-  final int _maxTime = 10;
+  int _timeLeft = 20;
+  final int _maxTime = 20;
   bool _hasWarned = false;
 
   @override
@@ -164,6 +164,7 @@ class _LevelTestScreenState extends State<LevelTestScreen>
 
   Widget buildTimer() {
     double percent = _timeLeft / _maxTime;
+    Color progressColor = _timeLeft > 10 ? Colors.green : Colors.red;
     return CircularPercentIndicator(
       radius: 60.0,
       lineWidth: 8.0,
@@ -176,7 +177,7 @@ class _LevelTestScreenState extends State<LevelTestScreen>
           color: Colors.white,
         ),
       ),
-      progressColor: Colors.redAccent,
+      progressColor: progressColor,
       backgroundColor: Colors.white24,
       circularStrokeCap: CircularStrokeCap.round,
       animation: true,
