@@ -223,11 +223,20 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
 
   void _showResults() async {
     _timer?.cancel();
-    double finalScore =
-        (_score / _questions.length) * 100; // Convertir a porcentaje
-    List<Map<String, dynamic>> incorrectAnswers = [];
+    double finalScore = (_score / _questions.length) * 100;
+    int starsEarned = 0;
 
-    // 🛠️ Registrar respuestas incorrectas para mostrar feedback
+    if (finalScore >= 95) {
+      starsEarned = 3; // ⭐⭐⭐
+    } else if (finalScore >= 80) {
+      starsEarned = 2; // ⭐⭐
+    } else if (finalScore >= 70) {
+      starsEarned = 1; // ⭐
+    } else {
+      starsEarned = 0; // ❌ No pasa
+    }
+
+    List<Map<String, dynamic>> incorrectAnswers = [];
     for (int i = 0; i < _questions.length; i++) {
       if (_questions[i]["correctAnswer"] != _userAnswers[i]) {
         incorrectAnswers.add({
@@ -247,17 +256,18 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
 
       // ✅ Solo registrar progreso si la puntuación es >= 70%
       if (finalScore >= 70) {
-        await userRef.update({
-          "ortografia_progress": FieldValue.increment(0.01),
+        await userRef.set({
           "completed_levels": FieldValue.arrayUnion([widget.level]),
-        });
-        print("✅ Usuario aprobó el test y se actualizó el progreso.");
+          "stars": {
+            widget.level.toString(): starsEarned,
+          }, // Guardar estrellas obtenidas
+        }, SetOptions(merge: true));
+        print("✅ Usuario aprobó el test y ganó $starsEarned estrellas.");
       } else {
-        print("❌ Usuario no aprobó el test. No se actualizará progreso.");
+        print("❌ Usuario no aprobó el test. No se actualizarán estrellas.");
       }
     }
 
-    // 📌 Navegar a la pantalla de resultados mostrando feedback
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
