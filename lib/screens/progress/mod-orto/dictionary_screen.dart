@@ -60,7 +60,7 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
       searchWord = {};
     });
 
-    String result = await assistentIA('/dictionary', wordSearched);
+    String result = await assistentIA('/dictionary', wordSearched, []);
     result = decodeText(
       result.replaceAll('```json', '').replaceAll('```', '').trim(),
     );

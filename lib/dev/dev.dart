@@ -1,226 +1,94 @@
-import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:uapa_app/firebase/services/openai/api_openai.dart';
-import 'package:uapa_app/screens/progress/mod-orto/ortografia_results_screen.dart';
+import 'package:http/http.dart' as http;
 
-class OrtografiaQuizScreen extends StatefulWidget {
-  final int level;
+Future assistentIA(String command, String argument) async {
+  const apiKey =
+      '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';
+  const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
-  const OrtografiaQuizScreen({Key? key, required this.level}) : super(key: key);
+  final Map<String, dynamic> body = {
+    "model": "gpt-3.5-turbo",
+    "messages": [
+      {
+        "role": "system",
+        "content":
+            "Eres un asistente educativo especializado en ortografía y lectura.",
+      },
+      {"role": "user", "content": getPrompt(command, argument)},
+    ],
+    "temperature": 0.7,
+  };
 
-  @override
-  _OrtografiaQuizScreenState createState() => _OrtografiaQuizScreenState();
+  try {
+    final response = await http.post(
+      Uri.parse(apiUrl),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $apiKey',
+      },
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final message = data['choices'][0]['message']['content'];
+      return message;
+    } else {
+      print('Error: ${response.statusCode} - ${response.body}');
+    }
+  } catch (e) {
+    print('Error en la solicitud: $e');
+  }
 }
 
-class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
-  List<Map<String, dynamic>> _questions = [];
-  int _currentQuestionIndex = 0;
-  int _score = 0;
-  bool _isLoading = true;
-  List<String> _userAnswers = [];
-  Timer? _timer;
-  int _timeLeft = 30;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+String getPrompt(String command, String argument) {
+  switch (command) {
+    case '/orthographyTest':
+      return '''
+      Genera 15 preguntas variadas para evaluar la ortografía de un usuario según su nivel de dificultad. 
+      Las preguntas deben abordar errores comunes y reglas ortográficas específicas.
 
-  @override
-  void initState() {
-    super.initState();
-    _loadQuestions();
-  }
+      **Criterios de dificultad por nivel:**
+      
+      - **Nivel 1 (Básico):** Errores ortográficos frecuentes, uso correcto de "b" y "v", "c" y "s", tildes básicas.
+      - **Nivel 2 (Intermedio):** Uso de tildes diacríticas, conjugación verbal, uso de la "h" y diptongos/triptongos.
+      - **Nivel 3 (Avanzado):** Palabras homófonas, palabras con doble significado, uso de mayúsculas y puntuación.
+      - **Nivel 4+ (Experto):** Reglas ortográficas avanzadas, excepciones lingüísticas, vocabulario complejo.
 
-  Future<void> _loadQuestions() async {
-    String response = await assistentIA(
-      '/orthographyTest',
-      widget.level.toString(),
-    );
-    try {
-      response = response.trim();
-      if (response.startsWith("```json")) response = response.substring(7);
-      if (response.endsWith("```"))
-        response = response.substring(0, response.length - 3);
-      response = utf8.decode(response.runes.toList());
-
-      final data = jsonDecode(response);
-      setState(() {
-        _questions = List<Map<String, dynamic>>.from(data["questions"]);
-        _isLoading = false;
-        _startTimer();
-      });
-    } catch (e) {
-      print("❌ Error al cargar preguntas: $e");
-    }
-  }
-
-  void _startTimer() {
-    _timer?.cancel();
-    setState(() => _timeLeft = 30);
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_timeLeft == 10) {
-        _playWarningSound();
+      **Formato de salida esperado en JSON:**
+      
+      {
+        "questions": [
+          {
+            "question": "¿Cuál es la forma correcta?",
+            "options": ["Opción 1", "Opción 2", "Opción 3"],
+            "correctAnswer": "Opción correcta",
+            "explanation": "Explicación breve de la respuesta correcta"
+          },
+          ...
+        ]
       }
-      if (_timeLeft == 0) {
-        timer.cancel();
-        _stopWarningSound();
-        _answerQuestion("Tiempo agotado");
-      } else {
-        setState(() => _timeLeft--);
-      }
-    });
-  }
 
-  /// **Reproduce el sonido de advertencia cuando el tiempo llega a 10**
-  Future<void> _playWarningSound() async {
-    try {
-      await _audioPlayer.stop(); // Detiene cualquier sonido previo
-      await _audioPlayer.play(AssetSource('sounds/warning.wav'));
-    } catch (e) {
-      print("🔊 Error al reproducir sonido: $e");
-    }
-  }
+      **Nivel de dificultad solicitado:** $argument
+      
+      Asegúrate de que las preguntas sean desafiantes pero comprensibles y que el formato JSON sea válido.
+      `;
 
-  /// **Detiene el sonido cuando se cambia de pregunta**
-  Future<void> _stopWarningSound() async {
-    try {
-      await _audioPlayer.stop();
-    } catch (e) {
-      print("🔇 Error al detener sonido: $e");
-    }
-  }
+      ''';
+    case '/dictionary':
+      return '''
+      Actúa como un diccionario de español. Define la palabra "$argument", proporciona su categoría gramatical (sustantivo, verbo, adjetivo, etc.), un sinónimo y tres ejemplos de uso.
+      
+      Enviarás la respuesta en un Json con la siguiente estructura:
+        Llaves:
+          word: Palabra buscada,
+          definition: El significado,
+          category: Categoria gramatical,
+          synonym: Sinonimos,
+          examples: Ejemplos de uso
+      ''';
 
-  void _answerQuestion(String selectedAnswer) {
-    _stopWarningSound(); // Detiene el sonido cuando cambia de pregunta
-    _userAnswers.add(selectedAnswer);
-
-    if (_questions[_currentQuestionIndex]["correctAnswer"] == selectedAnswer) {
-      _score += 1;
-    }
-
-    if (_currentQuestionIndex < _questions.length - 1) {
-      setState(() {
-        _currentQuestionIndex++;
-        _startTimer();
-      });
-    } else {
-      _showResults();
-    }
-  }
-
-  void _showResults() async {
-    _timer?.cancel();
-    _stopWarningSound();
-
-    double finalScore = (_score / _questions.length) * 100;
-    List<Map<String, dynamic>> incorrectAnswers = [];
-
-    for (int i = 0; i < _questions.length; i++) {
-      if (_questions[i]["correctAnswer"] != _userAnswers[i]) {
-        incorrectAnswers.add({
-          "question": _questions[i]["question"],
-          "userAnswer": _userAnswers[i],
-          "correctAnswer": _questions[i]["correctAnswer"],
-        });
-      }
-    }
-
-    User? user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      String uid = user.uid;
-      DocumentReference userRef = FirebaseFirestore.instance
-          .collection('test_results')
-          .doc(uid);
-      await userRef.update({
-        "ortografia_progress": FieldValue.increment(0.01),
-        "completed_levels": FieldValue.arrayUnion([widget.level]),
-      });
-    }
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder:
-            (_) => OrtografiaResultsScreen(
-              level: widget.level,
-              finalScore: finalScore,
-              incorrectAnswers: incorrectAnswers,
-            ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _audioPlayer.dispose(); // Libera los recursos del reproductor
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    final currentQuestion = _questions[_currentQuestionIndex];
-
-    return Scaffold(
-      appBar: AppBar(title: Text("Nivel ${widget.level}"), centerTitle: true),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                children: [
-                  LinearProgressIndicator(
-                    value: (_currentQuestionIndex + 1) / _questions.length,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "Pregunta ${_currentQuestionIndex + 1}/${_questions.length}",
-                      ),
-                      Text(
-                        "⏳ $_timeLeft s",
-                        style: TextStyle(
-                          color: _timeLeft <= 10 ? Colors.red : Colors.black,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 50),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Text(
-                      currentQuestion["question"],
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    ...currentQuestion["options"].map<Widget>((option) {
-                      return ElevatedButton(
-                        onPressed: () => _answerQuestion(option),
-                        child: Text(option),
-                      );
-                    }).toList(),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    default:
+      return 'Comando no reconocido.';
   }
 }

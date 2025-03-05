@@ -1,15 +1,15 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:uapa_app/firebase_options.dart';
-import 'package:uapa_app/screens/forgot_password_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
-import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
 import 'package:uapa_app/screens/register_screen.dart';
+import 'package:uapa_app/screens/forgot_password_screen.dart';
 import 'package:uapa_app/screens/tests/level_test_screen.dart';
 import 'package:uapa_app/screens/tests/test_results_screen.dart';
 import 'package:uapa_app/screens/pageView/onboarding_screen.dart';
+import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

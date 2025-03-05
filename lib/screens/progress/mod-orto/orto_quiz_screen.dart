@@ -34,31 +34,127 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
 
   Future<void> _loadQuestions() async {
     try {
+      User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      DocumentSnapshot<Map<String, dynamic>> testResults =
+          await FirebaseFirestore.instance
+              .collection('test_results')
+              .doc(user.uid)
+              .get();
+
+      List<String> excludedQuestions = [];
+
+      // Verificar si el campo existe antes de acceder
+      if (testResults.exists &&
+          testResults.data() != null &&
+          testResults.data()!.containsKey("completed_levels")) {
+        excludedQuestions = List<String>.from(
+          testResults["completed_levels"].map((q) => q.toString()),
+        );
+      }
+
+      // Solicitar preguntas evitando repeticiones
       String response = await assistentIA(
         '/orthographyTest',
         widget.level.toString(),
+        excludedQuestions,
       );
 
-      response = response.trim();
-      if (response.startsWith("```json")) response = response.substring(7);
-      if (response.endsWith("```"))
+      // Limpieza mínima de backticks y saltos de línea
+      response =
+          response.replaceAll("```json", "").replaceAll("```", "").trim();
+      print("🔍 Respuesta cruda de la API: $response");
+
+      // Si hay delimitadores extra
+      if (response.startsWith("```json")) {
+        response = response.substring(7);
+      }
+      if (response.endsWith("```")) {
         response = response.substring(0, response.length - 3);
-      response = utf8.decode(response.runes.toList());
+      }
 
-      final data = jsonDecode(response);
+      response = response.replaceAll('\n', '').replaceAll('\r', '').trim();
+      print("🔍 Respuesta tras limpieza: $response");
+
+      Map<String, dynamic> data;
+      try {
+        data = jsonDecode(response);
+        print("✅ JSON válido recibido: $data");
+      } catch (e) {
+        print("❌ Error al decodificar JSON: $e");
+        return; // Detener la ejecución si hay un error
+      }
+
+      // Convertir la respuesta inicial en una lista con mapeo explícito
       List<Map<String, dynamic>> fetchedQuestions =
-          List<Map<String, dynamic>>.from(data["questions"]);
+          (data["questions"] as List<dynamic>).map((q) {
+            return {
+              "question": q["question"].toString(),
+              "options":
+                  (q["options"] as List<dynamic>)
+                      .map((o) => o.toString())
+                      .toList(),
+              "correctAnswer": q["correctAnswer"].toString(),
+              "explanation": q["explanation"].toString(),
+            };
+          }).toList();
 
-      // Asegurar que siempre haya exactamente 15 preguntas
-      if (fetchedQuestions.length < 15) {
-        while (fetchedQuestions.length < 15) {
-          fetchedQuestions.addAll(
-            fetchedQuestions.take(15 - fetchedQuestions.length),
-          );
-        }
-      } else if (fetchedQuestions.length > 15) {
+      // Si la IA genera menos de 15 preguntas, solicitar más
+      while (fetchedQuestions.length < 15) {
+        List<String> additionalExcluded =
+            fetchedQuestions.map((q) => q["question"].toString()).toList();
+
+        String extraResponse = await assistentIA(
+          '/orthographyTest',
+          widget.level.toString(),
+          additionalExcluded,
+        );
+
+        // Limpieza de la respuesta extra
+        extraResponse =
+            extraResponse
+                .replaceAll("```json", "")
+                .replaceAll("```", "")
+                .replaceAll('\n', '')
+                .replaceAll('\r', '')
+                .trim();
+
+        final extraData = jsonDecode(extraResponse);
+
+        // Convertir extraData["questions"] con mapeo explícito
+        List<Map<String, dynamic>> extraQuestions =
+            (extraData["questions"] as List<dynamic>).map((q) {
+              return {
+                "question": q["question"].toString(),
+                "options":
+                    (q["options"] as List<dynamic>)
+                        .map((o) => o.toString())
+                        .toList(),
+                "correctAnswer": q["correctAnswer"].toString(),
+                "explanation": q["explanation"].toString(),
+              };
+            }).toList();
+
+        fetchedQuestions.addAll(extraQuestions);
+
+        if (fetchedQuestions.length >= 15) break;
+      }
+
+      // Limitar preguntas a 15
+      if (fetchedQuestions.length > 15) {
         fetchedQuestions = fetchedQuestions.sublist(0, 15);
       }
+
+      // Guardar las preguntas respondidas en Firebase
+      await FirebaseFirestore.instance
+          .collection('test_results')
+          .doc(user.uid)
+          .set({
+            "completed_levels": FieldValue.arrayUnion(
+              fetchedQuestions.map((q) => q["question"].toString()).toList(),
+            ),
+          }, SetOptions(merge: true));
 
       setState(() {
         _questions = fetchedQuestions;
@@ -88,7 +184,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     });
   }
 
-  /// **Reproduce el sonido de advertencia cuando el tiempo llega a 10**
+  /// Reproduce el sonido de advertencia cuando el tiempo llega a 10
   Future<void> _playWarningSound() async {
     try {
       await _audioPlayer.stop(); // Detiene cualquier sonido previo
@@ -98,7 +194,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     }
   }
 
-  /// **Detiene el sonido cuando se cambia de pregunta**
+  /// Detiene el sonido cuando se cambia de pregunta
   Future<void> _stopWarningSound() async {
     try {
       await _audioPlayer.stop();
@@ -108,11 +204,13 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   }
 
   void _answerQuestion(String selectedAnswer) {
-    _stopWarningSound(); // Detiene el sonido cuando cambia de pregunta
+    _stopWarningSound();
     _userAnswers.add(selectedAnswer);
+
     if (_questions[_currentQuestionIndex]["correctAnswer"] == selectedAnswer) {
       _score += 1;
     }
+
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
         _currentQuestionIndex++;
@@ -125,9 +223,11 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
 
   void _showResults() async {
     _timer?.cancel();
-    double finalScore = (_score / _questions.length) * 100;
+    double finalScore =
+        (_score / _questions.length) * 100; // Convertir a porcentaje
     List<Map<String, dynamic>> incorrectAnswers = [];
 
+    // 🛠️ Registrar respuestas incorrectas para mostrar feedback
     for (int i = 0; i < _questions.length; i++) {
       if (_questions[i]["correctAnswer"] != _userAnswers[i]) {
         incorrectAnswers.add({
@@ -145,17 +245,20 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
           .collection('test_results')
           .doc(uid);
 
-      // ✔ Solo incrementa el progreso si supera el 70%
+      // ✅ Solo registrar progreso si la puntuación es >= 70%
       if (finalScore >= 70) {
         await userRef.update({
           "ortografia_progress": FieldValue.increment(0.01),
           "completed_levels": FieldValue.arrayUnion([widget.level]),
         });
+        print("✅ Usuario aprobó el test y se actualizó el progreso.");
+      } else {
+        print("❌ Usuario no aprobó el test. No se actualizará progreso.");
       }
     }
 
+    // 📌 Navegar a la pantalla de resultados mostrando feedback
     Navigator.pushReplacement(
-      // ignore: use_build_context_synchronously
       context,
       MaterialPageRoute(
         builder:
@@ -195,7 +298,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
         ),
         elevation: 0,
         flexibleSpace: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [Color(0xFF022B3A), Color(0xFF063B54)],
               begin: Alignment.topCenter,
@@ -205,7 +308,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, size: 28, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, size: 28, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -295,18 +398,8 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                           child: ElevatedButton(
                             onPressed: () => _answerQuestion(option),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color.fromARGB(
-                                255,
-                                247,
-                                151,
-                                27,
-                              ),
-                              foregroundColor: const Color.fromARGB(
-                                255,
-                                255,
-                                255,
-                                255,
-                              ),
+                              backgroundColor: Colors.orangeAccent,
+                              foregroundColor: Colors.black,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
