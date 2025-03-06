@@ -153,39 +153,51 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   }
 
   /// 🔹 Guarda las estrellas en Firebase
-  /// 🔹 Guarda las estrellas y actualiza el progreso en Firebase
-  Future<void> _saveStars(int level, int stars) async {
+  /// 🔹 Guarda las estrellas en Firebase SOLO si el usuario mejora su puntuación
+  Future<void> _saveStars(int level, int newStars) async {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    double progress =
-        level / 100.0; // 🔹 Calcula el progreso basado en niveles completados
+    // 🔹 Obtener la cantidad de estrellas previamente obtenidas (si existen)
+    int previousStars = _levelStars[level] ?? 0;
 
-    print(
-      "Guardando progreso en Firebase: Nivel $level, Progreso: $progress, Estrellas: $stars",
-    );
+    // 🔹 Solo actualizar si la nueva puntuación supera la anterior
+    if (newStars > previousStars) {
+      double progress =
+          level / 100.0; // 🔹 Calcula el progreso basado en niveles completados
 
-    await FirebaseFirestore.instance
-        .collection('test_results')
-        .doc(user.uid)
-        .set({
-          "stars": {level.toString(): stars}, // Guardar estrellas del nivel
-          "completed_levels": FieldValue.arrayUnion([
-            level.toString(),
-          ]), // Guardar nivel completado
-          "ortografia_progress": progress, // ✅ Guardar progreso en Firebase
-        }, SetOptions(merge: true));
+      print(
+        "Guardando progreso en Firebase: Nivel $level, Progreso: $progress, Estrellas: $newStars",
+      );
 
-    setState(() {
-      _levelStars[level] = stars;
-      _exerciseCompletion[level - 1] = true; // ✅ Marcar nivel como completado
-      if (level < 100) {
-        _isUnlocked[level] = true; // ✅ Desbloquear el siguiente nivel
-      }
-    });
+      await FirebaseFirestore.instance
+          .collection('test_results')
+          .doc(user.uid)
+          .set({
+            "stars": {
+              level.toString(): newStars,
+            }, // 🔹 Guardar nuevas estrellas solo si son mayores
+            "completed_levels": FieldValue.arrayUnion([
+              level.toString(),
+            ]), // 🔹 Registrar nivel completado
+            "ortografia_progress": progress, // 🔹 Guardar progreso general
+          }, SetOptions(merge: true));
 
-    // 🔹 Recargar progreso después de actualizar
-    _loadUserProgress();
+      setState(() {
+        _levelStars[level] =
+            newStars; // 🔹 Actualizar el estado con las nuevas estrellas
+        _exerciseCompletion[level - 1] =
+            true; // 🔹 Marcar el nivel como completado
+        if (level < 100) {
+          _isUnlocked[level] = true; // 🔹 Desbloquear el siguiente nivel
+        }
+      });
+
+      // 🔹 Recargar progreso después de actualizar
+      _loadUserProgress();
+    } else {
+      print("⏳ No se actualiza: Manteniendo las $previousStars estrellas.");
+    }
   }
 
   /// 🔹 Construcción de la interfaz
@@ -271,9 +283,12 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             _exerciseCompletion.where((e) => e).length / 100.0,
                         backgroundColor: Colors.white24,
                         valueColor: AlwaysStoppedAnimation(
-                          Colors.orangeAccent.withOpacity(
-                            0.9,
-                          ), // 🔹 Color más vibrante
+                          const Color.fromARGB(
+                            255,
+                            88,
+                            67,
+                            39,
+                          ).withOpacity(0.9), // 🔹 Color más vibrante
                         ),
                         minHeight: 8, // 🔹 Barra de progreso más delgada
                       ),

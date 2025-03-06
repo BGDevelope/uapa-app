@@ -225,17 +225,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   void _showResults() async {
     _timer?.cancel();
     double finalScore = (_score / _questions.length) * 100;
-    int starsEarned = 0;
-
-    if (finalScore >= 95) {
-      starsEarned = 3; // ⭐⭐⭐
-    } else if (finalScore >= 80) {
-      starsEarned = 2; // ⭐⭐
-    } else if (finalScore >= 70) {
-      starsEarned = 1; // ⭐
-    } else {
-      starsEarned = 0; // ❌ No pasa
-    }
+    int starsEarned = _calculateStars(finalScore);
 
     List<Map<String, dynamic>> incorrectAnswers = [];
     for (int i = 0; i < _questions.length; i++) {
@@ -255,8 +245,17 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
           .collection('test_results')
           .doc(uid);
 
-      // ✅ Solo registrar progreso si la puntuación es >= 70%
-      if (finalScore >= 70) {
+      // 🔹 Obtener datos actuales para verificar las estrellas previas
+      var userProgress = await userRef.get();
+      Map<String, dynamic>? data = userProgress.data() as Map<String, dynamic>?;
+
+      int previousStars = 0;
+      if (data != null && data.containsKey("stars")) {
+        previousStars = data["stars"][widget.level.toString()] ?? 0;
+      }
+
+      // 🔹 Solo actualizar si la nueva calificación supera la anterior
+      if (starsEarned > previousStars) {
         await userRef.set({
           "completed_levels": FieldValue.arrayUnion([widget.level]),
           "stars": {widget.level.toString(): starsEarned},
@@ -264,10 +263,15 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
         }, SetOptions(merge: true));
 
         print("✅ Progreso actualizado a: ${widget.level / 100.0}");
+        print("✅ Se actualizaron las estrellas a $starsEarned ⭐");
+      } else {
+        print(
+          "🔸 No se actualizaron las estrellas, manteniendo las $previousStars ⭐",
+        );
       }
     }
 
-    // Navegar a la pantalla de resultados
+    // 🔹 Navegar a la pantalla de resultados
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -279,6 +283,14 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
             ),
       ),
     );
+  }
+
+  /// 🔹 Calcula las estrellas obtenidas según la puntuación
+  int _calculateStars(double score) {
+    if (score >= 95) return 3; // ⭐⭐⭐
+    if (score >= 80) return 2; // ⭐⭐
+    if (score >= 70) return 1; // ⭐
+    return 0; // ❌ No pasa
   }
 
   @override
