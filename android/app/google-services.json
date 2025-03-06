@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "538004616394",
+    "project_id": "uapapp-d01d7",
+    "storage_bucket": "uapapp-d01d7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:538004616394:android:b3a3c1b9236dbb87eaf033",
+        "android_client_info": {
+          "package_name": "com.ortomind.app_uapa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLczI53Ov43spw6NMdyzPqQS6_rIIqBRs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:538004616394:android:18244a8db62b8193eaf033",
+        "android_client_info": {
+          "package_name": "com.ortomind.uapa_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLczI53Ov43spw6NMdyzPqQS6_rIIqBRs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

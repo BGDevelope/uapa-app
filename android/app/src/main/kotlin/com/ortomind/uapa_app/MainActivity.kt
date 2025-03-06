@@ -1,4 +1,4 @@
-package com.example.uapa_app
+package com.ortomind.uapa_app
 
 import io.flutter.embedding.android.FlutterActivity
 

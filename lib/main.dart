@@ -1,10 +1,19 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:uapa_app/firebase_options.dart';
+import 'package:uapa_app/screens/forgot_password_screen.dart';
+import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
-import 'package:uapa_app/screens/pageView/onboarding_screen.dart';
-import 'package:uapa_app/screens/register_screen.dart';
+import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
+import 'package:uapa_app/screens/register_screen.dart';
+import 'package:uapa_app/screens/tests/level_test_screen.dart';
+import 'package:uapa_app/screens/tests/test_results_screen.dart';
+import 'package:uapa_app/screens/pageView/onboarding_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(OrtoMindApp());
 }
 
@@ -35,6 +44,11 @@ class OrtoMindApp extends StatelessWidget {
         // Rutas de login y registro
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
+        '/home': (context) => const HomeScreen(), // Pantalla principal
+        '/level_test': (context) => const LevelTestScreen(), // Nueva ruta
+        '/test-results': (context) => TestResultsScreen(), // Nueva ruta
+        '/forgotPassword': (context) => const ForgotPasswordScreen(),
+        '/dictionary': (context) => const DiccionarioApp(),
       },
     );
   }
