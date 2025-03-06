@@ -258,16 +258,15 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
       if (finalScore >= 70) {
         await userRef.set({
           "completed_levels": FieldValue.arrayUnion([widget.level]),
-          "stars": {
-            widget.level.toString(): starsEarned,
-          }, // Guardar estrellas obtenidas
+          "stars": {widget.level.toString(): starsEarned},
+          "ortografia_progress": widget.level / 100.0, // ✅ Guardar progreso
         }, SetOptions(merge: true));
-        print("✅ Usuario aprobó el test y ganó $starsEarned estrellas.");
-      } else {
-        print("❌ Usuario no aprobó el test. No se actualizarán estrellas.");
+
+        print("✅ Progreso actualizado a: ${widget.level / 100.0}");
       }
     }
 
+    // Navegar a la pantalla de resultados
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

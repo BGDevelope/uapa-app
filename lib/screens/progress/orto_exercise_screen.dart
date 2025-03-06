@@ -20,6 +20,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   late Map<int, int> _levelStars; // ⭐ Mapa para almacenar estrellas por nivel
   late ScrollController _scrollController;
   int _nextLevel = 0;
+  double ortografiaProgress = 0.0;
 
   @override
   void initState() {
@@ -34,7 +35,6 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
     _loadUserProgress(); // ✅ Cargar progreso desde Firebase
   }
 
-  /// 🔹 Carga el progreso del usuario desde Firebase
   /// 🔹 Carga el progreso del usuario desde Firebase
   Future<void> _loadUserProgress() async {
     User? user = FirebaseAuth.instance.currentUser;
@@ -70,9 +70,15 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
             }
           }
         }
+        // ✅ Cargar ortografia_progress
+        if (data.containsKey("ortografia_progress")) {
+          setState(() {
+            ortografiaProgress =
+                (data["ortografia_progress"] ?? 0.0).toDouble();
+          });
+        }
       }
     }
-
     setState(() {});
   }
 
@@ -144,13 +150,17 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   }
 
   /// 🔹 Guarda las estrellas en Firebase
-  /// 🔹 Guarda las estrellas y niveles completados en Firebase
+  /// 🔹 Guarda las estrellas y actualiza el progreso en Firebase
   Future<void> _saveStars(int level, int stars) async {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
     double progress =
         level / 100.0; // 🔹 Calcula el progreso basado en niveles completados
+
+    print(
+      "Guardando progreso en Firebase: Nivel $level, Progreso: $progress, Estrellas: $stars",
+    );
 
     await FirebaseFirestore.instance
         .collection('test_results')
