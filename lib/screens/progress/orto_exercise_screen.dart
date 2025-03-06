@@ -92,8 +92,11 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
         3,
         (index) => Icon(
           Icons.star,
-          color: index < stars ? Colors.amber : Colors.grey.withOpacity(0.5),
-          size: 20,
+          color:
+              index < stars
+                  ? const Color.fromARGB(255, 228, 173, 5)
+                  : Colors.grey.withOpacity(0.5),
+          size: 14,
         ),
       ),
     );
@@ -228,45 +231,67 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
           children: [
             // 🔵 Indicador de progreso
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(15),
+                color: Colors.white.withOpacity(
+                  0.05,
+                ), // 🔹 Menos opacidad para un efecto más limpio
+                borderRadius: BorderRadius.circular(12), // 🔹 Bordes más suaves
               ),
-              child: Column(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Progreso: ${(_exerciseCompletion.where((e) => e).length)} niveles completados',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: LinearProgressIndicator(
-                      value: _exerciseCompletion.where((e) => e).length / 100.0,
-                      backgroundColor: Colors.white24,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color.fromARGB(255, 236, 155, 41),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.trending_up,
+                        color: Colors.amberAccent,
+                        size: 28,
+                      ), // 🔹 Icono sutil
+                      const SizedBox(width: 10),
+                      Text(
+                        'Progreso: ${(_exerciseCompletion.where((e) => e).length)} niveles',
+                        style: const TextStyle(
+                          fontSize: 18, // 🔹 Reducido para menos carga visual
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white70, // 🔹 Color más sutil
+                        ),
                       ),
-                      minHeight: 14,
+                    ],
+                  ),
+                  SizedBox(
+                    width:
+                        120, // 🔹 Ajustar el tamaño para un diseño más limpio
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        8,
+                      ), // 🔹 Bordes más suaves
+                      child: LinearProgressIndicator(
+                        value:
+                            _exerciseCompletion.where((e) => e).length / 100.0,
+                        backgroundColor: Colors.white24,
+                        valueColor: AlwaysStoppedAnimation(
+                          Colors.orangeAccent.withOpacity(
+                            0.9,
+                          ), // 🔹 Color más vibrante
+                        ),
+                        minHeight: 8, // 🔹 Barra de progreso más delgada
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+
             const SizedBox(height: 20),
             Expanded(
               child: GridView.builder(
                 controller: _scrollController,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 5,
-                  childAspectRatio: 1,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
+                  crossAxisCount: 5, // 🔹 Cambia de 5 a 4 para mayor espacio
+                  childAspectRatio: 1, // 🔹 Mantiene la proporción cuadrada
+                  crossAxisSpacing: 10, // 🔹 Ajusta el espaciado entre niveles
+                  mainAxisSpacing: 18, // 🔹 Espacio vertical entre filas
                 ),
                 itemCount: 100,
                 itemBuilder: (context, index) {
@@ -276,7 +301,8 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                   return GestureDetector(
                     onTap: () => _startExercise(index),
                     child: Stack(
-                      alignment: Alignment.topCenter,
+                      alignment:
+                          Alignment.center, // 🔹 Centrar el contenido del nivel
                       children: [
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
@@ -284,11 +310,16 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             shape: BoxShape.circle,
                             color:
                                 completed
-                                    ? const Color(0xFF21BF73)
+                                    ? const Color.fromARGB(66, 41, 251, 149)
                                     : unlocked
                                     ? (index == _nextLevel
                                         ? Colors.white
-                                        : Colors.white.withOpacity(0.9))
+                                        : const Color.fromARGB(
+                                          255,
+                                          255,
+                                          255,
+                                          255,
+                                        ).withOpacity(0.9))
                                     : Colors.grey.withOpacity(0.5),
                             border: Border.all(
                               color:
@@ -304,19 +335,24 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             child: Text(
                               '${index + 1}',
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: 22, // 🔹 Ajustar el tamaño del número
+                                fontWeight: FontWeight.bold,
                                 color:
                                     completed
                                         ? Colors.white
                                         : unlocked
                                         ? Colors.black87
                                         : Colors.grey,
-                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                         ),
-                        Positioned(top: 8, child: _getStarsForLevel(index + 1)),
+                        // 🔹 Posicionar las estrellas en la parte inferior
+                        Positioned(
+                          bottom:
+                              7, // 🔹 Coloca las estrellas en la parte inferior
+                          child: _getStarsForLevel(index + 1),
+                        ),
                       ],
                     ),
                   );

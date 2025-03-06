@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uapa_app/loaders/loading_animation.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
 import 'package:uapa_app/screens/progress/mod-orto/ortografia_results_screen.dart';
 
@@ -290,7 +291,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return LoadingAnimationScreen();
     }
 
     final currentQuestion = _questions[_currentQuestionIndex];
