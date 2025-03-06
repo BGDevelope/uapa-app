@@ -29,7 +29,7 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
   bool isLoading = false;
 
   String decodeText(String text) {
-    return utf8.decode(text.runes.toList());
+    return utf8.decode(utf8.encode(text));
   }
 
   getMeaningWord() async {

@@ -22,37 +22,19 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   int _nextLevel = 0;
 
   @override
-  @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _levelStars = {}; // ✅ Inicializar mapa vacío
 
-    int completedCount = (widget.initialProgress * 100).round();
+    _exerciseCompletion = List<bool>.filled(100, false);
+    _isUnlocked = List<bool>.filled(100, false);
+    _isUnlocked[0] = true; // ✅ El primer nivel siempre está desbloqueado
 
-    _exerciseCompletion = List<bool>.generate(
-      100,
-      (index) => index < completedCount,
-    );
-
-    _isUnlocked = List<bool>.generate(
-      100,
-      (index) => index == 0 || _exerciseCompletion[index - 1],
-    );
-
-    // 🔹 Inicializar el mapa para almacenar estrellas de cada nivel
-    _levelStars = {}; // Aseguramos que está inicializado antes de usarse
-
-    // 🔹 Encontrar el primer nivel no completado y desbloqueado
-    _nextLevel = _exerciseCompletion.indexWhere((completed) => !completed);
-    if (_nextLevel == -1) _nextLevel = 0;
-
-    // 🔹 Desplazar automáticamente al nivel que debe completarse
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scrollToLevel(_nextLevel);
-    });
-    _loadUserProgress();
+    _loadUserProgress(); // ✅ Cargar progreso desde Firebase
   }
 
+  /// 🔹 Carga el progreso del usuario desde Firebase
   /// 🔹 Carga el progreso del usuario desde Firebase
   Future<void> _loadUserProgress() async {
     User? user = FirebaseAuth.instance.currentUser;
@@ -66,11 +48,28 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
 
     if (userProgress.exists) {
       Map<String, dynamic>? data = userProgress.data();
-      if (data != null && data.containsKey("stars")) {
-        Map<String, dynamic> starsMap = data["stars"];
-        _levelStars = starsMap.map(
-          (key, value) => MapEntry(int.parse(key), value),
-        );
+      if (data != null) {
+        if (data.containsKey("stars")) {
+          Map<String, dynamic> starsMap = data["stars"];
+          _levelStars = starsMap.map(
+            (key, value) => MapEntry(int.parse(key), value),
+          );
+        }
+
+        // Cargar niveles completados
+        if (data.containsKey("completed_levels")) {
+          List<dynamic> completed = data["completed_levels"];
+          for (var level in completed) {
+            int levelIndex = int.tryParse(level.toString()) ?? -1;
+            if (levelIndex >= 1 && levelIndex <= 100) {
+              _exerciseCompletion[levelIndex - 1] = true;
+              if (levelIndex < 100) {
+                _isUnlocked[levelIndex] =
+                    true; // ✅ Desbloquear el siguiente nivel
+              }
+            }
+          }
+        }
       }
     }
 
@@ -115,19 +114,23 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
       MaterialPageRoute(builder: (_) => OrtografiaQuizScreen(level: index + 1)),
     );
 
-    if (finalScore != null) {
-      int stars = _calculateStars(finalScore); // Calcular estrellas obtenidas
-      _saveStars(index + 1, stars); // Guardar estrellas en Firebase
+    if (finalScore != null && mounted) {
+      // 🔹 Asegurar que el widget sigue montado
+      int stars = _calculateStars(finalScore);
+      _saveStars(index + 1, stars);
 
       if (finalScore >= 70) {
-        setState(() {
-          _exerciseCompletion[index] = true;
-          if (index < 99) {
-            _isUnlocked[index + 1] = true;
-            _nextLevel = index + 1;
-            _scrollToLevel(_nextLevel);
-          }
-        });
+        if (mounted) {
+          // 🔹 Segunda verificación antes de actualizar el estado
+          setState(() {
+            _exerciseCompletion[index] = true;
+            if (index < 99) {
+              _isUnlocked[index + 1] = true;
+              _nextLevel = index + 1;
+              _scrollToLevel(_nextLevel);
+            }
+          });
+        }
       }
     }
   }
@@ -141,20 +144,35 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   }
 
   /// 🔹 Guarda las estrellas en Firebase
+  /// 🔹 Guarda las estrellas y niveles completados en Firebase
   Future<void> _saveStars(int level, int stars) async {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
+
+    double progress =
+        level / 100.0; // 🔹 Calcula el progreso basado en niveles completados
 
     await FirebaseFirestore.instance
         .collection('test_results')
         .doc(user.uid)
         .set({
-          "stars": {level.toString(): stars},
+          "stars": {level.toString(): stars}, // Guardar estrellas del nivel
+          "completed_levels": FieldValue.arrayUnion([
+            level.toString(),
+          ]), // Guardar nivel completado
+          "ortografia_progress": progress, // ✅ Guardar progreso en Firebase
         }, SetOptions(merge: true));
 
     setState(() {
-      _levelStars[level] = stars; // Actualizar mapa local de estrellas
+      _levelStars[level] = stars;
+      _exerciseCompletion[level - 1] = true; // ✅ Marcar nivel como completado
+      if (level < 100) {
+        _isUnlocked[level] = true; // ✅ Desbloquear el siguiente nivel
+      }
     });
+
+    // 🔹 Recargar progreso después de actualizar
+    _loadUserProgress();
   }
 
   /// 🔹 Construcción de la interfaz
