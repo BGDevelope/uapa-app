@@ -33,99 +33,52 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     _loadQuestions();
   }
 
-  Future<void> _loadQuestions() async {
-    try {
-      User? user = FirebaseAuth.instance.currentUser;
-      if (user == null) return;
+  Future<void> _loadQuestions({int maxRetries = 3}) async {
+    int attempts = 0;
 
-      DocumentSnapshot<Map<String, dynamic>> testResults =
-          await FirebaseFirestore.instance
-              .collection('test_results')
-              .doc(user.uid)
-              .get();
-
-      List<String> excludedQuestions = [];
-
-      // Verificar si el campo existe antes de acceder
-      if (testResults.exists &&
-          testResults.data() != null &&
-          testResults.data()!.containsKey("completed_levels")) {
-        excludedQuestions = List<String>.from(
-          testResults["completed_levels"].map((q) => q.toString()),
-        );
-      }
-
-      // Solicitar preguntas evitando repeticiones
-      String response = await assistentIA(
-        '/orthographyTest',
-        widget.level.toString(),
-        excludedQuestions,
-      );
-
-      // Limpieza mínima de backticks y saltos de línea
-      response =
-          response.replaceAll("```json", "").replaceAll("```", "").trim();
-      print("🔍 Respuesta cruda de la API: $response");
-
-      // Si hay delimitadores extra
-      if (response.startsWith("```json")) {
-        response = response.substring(7);
-      }
-      if (response.endsWith("```")) {
-        response = response.substring(0, response.length - 3);
-      }
-
-      response = response.replaceAll('\n', '').replaceAll('\r', '').trim();
-      print("🔍 Respuesta tras limpieza: $response");
-
-      Map<String, dynamic> data;
+    while (attempts < maxRetries) {
       try {
-        data = jsonDecode(response);
-        print("✅ JSON válido recibido: $data");
-      } catch (e) {
-        print("❌ Error al decodificar JSON: $e");
-        return; // Detener la ejecución si hay un error
-      }
+        User? user = FirebaseAuth.instance.currentUser;
+        if (user == null) return;
 
-      // Convertir la respuesta inicial en una lista con mapeo explícito
-      List<Map<String, dynamic>> fetchedQuestions =
-          (data["questions"] as List<dynamic>).map((q) {
-            return {
-              "question": q["question"].toString(),
-              "options":
-                  (q["options"] as List<dynamic>)
-                      .map((o) => o.toString())
-                      .toList(),
-              "correctAnswer": q["correctAnswer"].toString(),
-              "explanation": q["explanation"].toString(),
-            };
-          }).toList();
+        DocumentSnapshot<Map<String, dynamic>> testResults =
+            await FirebaseFirestore.instance
+                .collection('test_results')
+                .doc(user.uid)
+                .get();
 
-      // Si la IA genera menos de 15 preguntas, solicitar más
-      while (fetchedQuestions.length < 15) {
-        List<String> additionalExcluded =
-            fetchedQuestions.map((q) => q["question"].toString()).toList();
+        List<String> excludedQuestions = [];
 
-        String extraResponse = await assistentIA(
+        // Verificar si el campo existe antes de acceder
+        if (testResults.exists &&
+            testResults.data() != null &&
+            testResults.data()!.containsKey("completed_levels")) {
+          excludedQuestions = List<String>.from(
+            testResults["completed_levels"].map((q) => q.toString()),
+          );
+        }
+
+        // Solicitar preguntas evitando repeticiones
+        String response = await assistentIA(
           '/orthographyTest',
           widget.level.toString(),
-          additionalExcluded,
+          excludedQuestions,
         );
 
-        // Limpieza de la respuesta extra
-        extraResponse =
-            extraResponse
-                .replaceAll("```json", "")
-                .replaceAll("```", "")
-                .replaceAll('\n', '')
-                .replaceAll('\r', '')
-                .trim();
+        // Limpieza mínima de delimitadores de código
+        response =
+            response.replaceAll("```json", "").replaceAll("```", "").trim();
+        print("🔍 Respuesta cruda de la API: $response");
 
-        final extraData = jsonDecode(extraResponse);
+        // Decodificar el JSON
+        Map<String, dynamic> data = jsonDecode(response);
+        if (data == null || data["questions"] == null) {
+          throw Exception("El JSON no contiene 'questions' o es nulo.");
+        }
 
-        // Convertir extraData["questions"] con mapeo explícito
-        List<Map<String, dynamic>> extraQuestions =
-            (extraData["questions"] as List<dynamic>).map((q) {
+        // Convertir la respuesta inicial en una lista con mapeo explícito
+        List<Map<String, dynamic>> fetchedQuestions =
+            (data["questions"] as List<dynamic>).map((q) {
               return {
                 "question": q["question"].toString(),
                 "options":
@@ -137,33 +90,89 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
               };
             }).toList();
 
-        fetchedQuestions.addAll(extraQuestions);
+        // Si la IA genera menos de 15 preguntas, solicitar más
+        while (fetchedQuestions.length < 15) {
+          List<String> additionalExcluded =
+              fetchedQuestions.map((q) => q["question"].toString()).toList();
 
-        if (fetchedQuestions.length >= 15) break;
+          String extraResponse = await assistentIA(
+            '/orthographyTest',
+            widget.level.toString(),
+            additionalExcluded,
+          );
+
+          // Limpieza de la respuesta extra
+          extraResponse =
+              extraResponse
+                  .replaceAll("```json", "")
+                  .replaceAll("```", "")
+                  .trim();
+
+          Map<String, dynamic> extraData = jsonDecode(extraResponse);
+          if (extraData == null || extraData["questions"] == null) {
+            throw Exception("El JSON extra no contiene 'questions' o es nulo.");
+          }
+
+          // Convertir extraData["questions"] con mapeo explícito
+          List<Map<String, dynamic>> extraQuestions =
+              (extraData["questions"] as List<dynamic>).map((q) {
+                return {
+                  "question": q["question"].toString(),
+                  "options":
+                      (q["options"] as List<dynamic>)
+                          .map((o) => o.toString())
+                          .toList(),
+                  "correctAnswer": q["correctAnswer"].toString(),
+                  "explanation": q["explanation"].toString(),
+                };
+              }).toList();
+
+          fetchedQuestions.addAll(extraQuestions);
+          if (fetchedQuestions.length >= 15) break;
+        }
+
+        // Limitar preguntas a 15
+        if (fetchedQuestions.length > 15) {
+          fetchedQuestions = fetchedQuestions.sublist(0, 15);
+        }
+
+        // Guardar las preguntas respondidas en Firebase
+        await FirebaseFirestore.instance
+            .collection('test_results')
+            .doc(user.uid)
+            .set({
+              "completed_levels": FieldValue.arrayUnion(
+                fetchedQuestions.map((q) => q["question"].toString()).toList(),
+              ),
+            }, SetOptions(merge: true));
+
+        if (!mounted) return;
+        setState(() {
+          _questions = fetchedQuestions;
+          _isLoading = false;
+          _startTimer();
+        });
+
+        // Si todo salió bien, salimos del bucle de reintentos
+        return;
+      } catch (e) {
+        attempts++;
+        print(
+          "❌ Error al cargar preguntas (intento $attempts/$maxRetries): $e",
+        );
+
+        if (attempts >= maxRetries) {
+          if (!mounted) return;
+          setState(() {
+            _isLoading = false;
+            // Aquí podrías asignar una variable de estado para mostrar un mensaje de error en pantalla
+          });
+          // Opcional: mostrar un diálogo o SnackBar al usuario informando del error
+        } else {
+          // Esperar un tiempo antes de reintentar (por ejemplo, 2 segundos)
+          await Future.delayed(const Duration(seconds: 2));
+        }
       }
-
-      // Limitar preguntas a 15
-      if (fetchedQuestions.length > 15) {
-        fetchedQuestions = fetchedQuestions.sublist(0, 15);
-      }
-
-      // Guardar las preguntas respondidas en Firebase
-      await FirebaseFirestore.instance
-          .collection('test_results')
-          .doc(user.uid)
-          .set({
-            "completed_levels": FieldValue.arrayUnion(
-              fetchedQuestions.map((q) => q["question"].toString()).toList(),
-            ),
-          }, SetOptions(merge: true));
-
-      setState(() {
-        _questions = fetchedQuestions;
-        _isLoading = false;
-        _startTimer();
-      });
-    } catch (e) {
-      print("❌ Error al cargar preguntas: $e");
     }
   }
 
@@ -225,17 +234,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
   void _showResults() async {
     _timer?.cancel();
     double finalScore = (_score / _questions.length) * 100;
-    int starsEarned = 0;
-
-    if (finalScore >= 95) {
-      starsEarned = 3; // ⭐⭐⭐
-    } else if (finalScore >= 80) {
-      starsEarned = 2; // ⭐⭐
-    } else if (finalScore >= 70) {
-      starsEarned = 1; // ⭐
-    } else {
-      starsEarned = 0; // ❌ No pasa
-    }
+    int starsEarned = _calculateStars(finalScore);
 
     List<Map<String, dynamic>> incorrectAnswers = [];
     for (int i = 0; i < _questions.length; i++) {
@@ -255,8 +254,17 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
           .collection('test_results')
           .doc(uid);
 
-      // ✅ Solo registrar progreso si la puntuación es >= 70%
-      if (finalScore >= 70) {
+      // 🔹 Obtener datos actuales para verificar las estrellas previas
+      var userProgress = await userRef.get();
+      Map<String, dynamic>? data = userProgress.data() as Map<String, dynamic>?;
+
+      int previousStars = 0;
+      if (data != null && data.containsKey("stars")) {
+        previousStars = data["stars"][widget.level.toString()] ?? 0;
+      }
+
+      // 🔹 Solo actualizar si la nueva calificación supera la anterior
+      if (starsEarned > previousStars) {
         await userRef.set({
           "completed_levels": FieldValue.arrayUnion([widget.level]),
           "stars": {widget.level.toString(): starsEarned},
@@ -264,10 +272,15 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
         }, SetOptions(merge: true));
 
         print("✅ Progreso actualizado a: ${widget.level / 100.0}");
+        print("✅ Se actualizaron las estrellas a $starsEarned ⭐");
+      } else {
+        print(
+          "🔸 No se actualizaron las estrellas, manteniendo las $previousStars ⭐",
+        );
       }
     }
 
-    // Navegar a la pantalla de resultados
+    // 🔹 Navegar a la pantalla de resultados
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -279,6 +292,14 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
             ),
       ),
     );
+  }
+
+  /// 🔹 Calcula las estrellas obtenidas según la puntuación
+  int _calculateStars(double score) {
+    if (score >= 95) return 3; // ⭐⭐⭐
+    if (score >= 80) return 2; // ⭐⭐
+    if (score >= 70) return 1; // ⭐
+    return 0; // ❌ No pasa
   }
 
   @override
