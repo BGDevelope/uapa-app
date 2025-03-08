@@ -283,12 +283,9 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             _exerciseCompletion.where((e) => e).length / 100.0,
                         backgroundColor: Colors.white24,
                         valueColor: AlwaysStoppedAnimation(
-                          const Color.fromARGB(
-                            255,
-                            88,
-                            67,
-                            39,
-                          ).withOpacity(0.9), // 🔹 Color más vibrante
+                          Colors.amberAccent.withOpacity(
+                            0.9,
+                          ), // 🔹 Color más vibrante
                         ),
                         minHeight: 8, // 🔹 Barra de progreso más delgada
                       ),

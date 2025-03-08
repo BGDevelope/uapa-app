@@ -365,7 +365,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                       value: (_currentQuestionIndex + 1) / _questions.length,
                       backgroundColor: Colors.grey[700],
                       valueColor: const AlwaysStoppedAnimation<Color>(
-                        Colors.orange,
+                        Color.fromARGB(255, 245, 146, 16),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -429,8 +429,18 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                           child: ElevatedButton(
                             onPressed: () => _answerQuestion(option),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.orangeAccent,
-                              foregroundColor: Colors.black,
+                              backgroundColor: const Color.fromARGB(
+                                255,
+                                245,
+                                146,
+                                16,
+                              ),
+                              foregroundColor: const Color.fromARGB(
+                                255,
+                                255,
+                                255,
+                                255,
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),

@@ -3,7 +3,7 @@ import 'package:lottie/lottie.dart';
 import 'package:flutter/material.dart';
 
 class LoadingAnimationScreen extends StatefulWidget {
-  const LoadingAnimationScreen({super.key});
+  const LoadingAnimationScreen({Key? key}) : super(key: key);
 
   @override
   _LoadingAnimationScreenState createState() => _LoadingAnimationScreenState();
@@ -14,7 +14,7 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
   late AnimationController _controller;
   late Animation<double> _opacityAnimation;
   late Animation<double> _scaleAnimation;
-  int _currentImageIndex = 0; // 🔄 Índice de la animación actual
+  int _currentImageIndex = 0;
 
   final List<String> _animations = [
     'assets/animations/loaders.json',
@@ -29,25 +29,21 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
   void initState() {
     super.initState();
 
-    // 🔹 Controlador de animación
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
 
-    // 🔹 Animación de opacidad (Fade In - Fade Out)
     _opacityAnimation = Tween<double>(
       begin: 0.5,
       end: 1.0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
-    // 🔹 Animación de escalado (Pulsación)
     _scaleAnimation = Tween<double>(
       begin: 1.0,
       end: 1.1,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
-    // 🔄 Alternar imágenes cada 2 segundos
     Timer.periodic(const Duration(seconds: 6), (timer) {
       if (mounted) {
         setState(() {
@@ -66,47 +62,172 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF063B54), // Fondo elegante
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // 🔄 Switcher para cambiar entre tres imágenes
-            AnimatedSwitcher(
-              duration: const Duration(seconds: 1),
-              transitionBuilder: (Widget child, Animation<double> animation) {
-                return FadeTransition(opacity: animation, child: child);
-              },
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: Lottie.asset(
-                  _animations[_currentImageIndex], // 🔄 Animación actual
-                  key: ValueKey(
-                    _currentImageIndex,
-                  ), // Clave única para animación
-                  width: 200,
-                  height: 200,
-                  fit: BoxFit.cover,
-                ),
+      body: Stack(
+        children: [
+          // Fondo con gradiente
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF063B54), Color(0xFF0A4F75)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
             ),
-            const SizedBox(height: 20),
+          ),
 
-            // 🔥 Animación de opacidad para el texto
-            FadeTransition(
-              opacity: _opacityAnimation,
-              child: const Text(
-                "Preparando preguntas...",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+          // Contenedor superior con ondas
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ClipPath(
+              clipper: WaveClipperTop(),
+              child: Container(
+                height: 180,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color.fromARGB(255, 233, 176, 33),
+                      Color(0xFFD4AF37),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          // Contenedor inferior con ondas
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: ClipPath(
+              clipper: WaveClipperBottom(),
+              child: Container(
+                height: 180,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color.fromARGB(255, 233, 176, 33),
+                      Color(0xFFD4AF37),
+                    ],
+                    begin: Alignment.bottomLeft,
+                    end: Alignment.topRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Contenido principal
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(seconds: 1),
+                  transitionBuilder: (
+                    Widget child,
+                    Animation<double> animation,
+                  ) {
+                    return FadeTransition(opacity: animation, child: child);
+                  },
+                  child: ScaleTransition(
+                    scale: _scaleAnimation,
+                    child: Lottie.asset(
+                      _animations[_currentImageIndex],
+                      key: ValueKey(_currentImageIndex),
+                      width: 220,
+                      height: 220,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 30),
+                FadeTransition(
+                  opacity: _opacityAnimation,
+                  child: const Text(
+                    "Preparando preguntas...",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(
+                          blurRadius: 10.0,
+                          color: Colors.black26,
+                          offset: Offset(2, 2),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+// ClipPath para la ola superior
+class WaveClipperTop extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    Path path = Path();
+    path.lineTo(0, size.height - 40);
+    path.quadraticBezierTo(
+      size.width / 4,
+      size.height,
+      size.width / 2,
+      size.height - 30,
+    );
+    path.quadraticBezierTo(
+      3 * size.width / 4,
+      size.height - 60,
+      size.width,
+      size.height - 20,
+    );
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
+}
+
+// ClipPath para la ola inferior
+class WaveClipperBottom extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    Path path = Path();
+    path.moveTo(0, 40);
+    path.quadraticBezierTo(size.width / 4, 0, size.width / 2, 30);
+    path.quadraticBezierTo(3 * size.width / 4, 60, size.width, 20);
+    path.lineTo(size.width, size.height);
+    path.lineTo(0, size.height);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }
