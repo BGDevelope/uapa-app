@@ -60,59 +60,55 @@ String getPrompt(
   switch (command) {
     case '/orthographyTest':
       return '''
-      Genera 15 preguntas variadas para evaluar la ortografía de un usuario según su nivel de dificultad. 
-      **NO REPITAS** preguntas de la siguiente lista: ${jsonEncode(excludedQuestions)}.
-      
-      **Criterios de dificultad por nivel:**
-      - **Nivel 1 (Básico - Mejorado):**  
-        - Identificación y corrección de errores ortográficos comunes.  
-        - Diferenciación entre "b" y "v", "c" y "s", "g" y "j".  
-        - Uso correcto de tildes básicas en palabras agudas, graves y esdrújulas.  
-        📌 **Ejemplos de preguntas:**  
-        - **¿Cuál de las siguientes palabras está escrita correctamente?** *(Hervir, Herbir, Ervir)*  
-        - **¿Cuál es la regla de acentuación que justifica la tilde en "camión"?**  
-        - **Completa la frase con la opción correcta:** *Ayer me (valla/vaya) al parque y me encontré con Juan.*  
-        - **Elige la opción correcta:** *Este es el mejor (ejemplo/ejenplo) de escritura correcta.*  
-        - **Reescribe el siguiente párrafo corrigiendo errores de b/v, c/s y tildes:** *(El avuelo se vajo del autobus con su bolza y se fue para la estasion.)*  
+    Genera exactamente 15 preguntas en un formato JSON válido (ni más ni menos), sin texto adicional o delimitadores de código (no incluyas backticks).
 
-      - **Nivel 2 (Intermedio - Más desafiante):**  
-        - Uso de tildes diacríticas en contextos ambiguos.  
-        - Conjugación verbal en diferentes tiempos y modos.  
-        - Uso de la "h" en palabras homófonas y derivadas.  
-        - Identificación y clasificación de diptongos, triptongos y hiatos.  
-        📌 **Ejemplos de preguntas:**  
-        - **¿Cuál es la diferencia entre "tú" y "tu" en la siguiente oración?** *___ eres el responsable de entregar tu informe.*  
-        - **Identifica el error en la siguiente conjugación verbal:** *Si tú vinieras ayer, te habría visto.*  
-        - **Selecciona la opción con un diptongo:** *(País, Cuidado, Teatro)*  
-        - **Explica por qué "hoy" y "huevo" llevan "h" al inicio.**  
-        - **Corrige los errores ortográficos en el siguiente párrafo y justifica cada corrección.**  
+    No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
 
-      - **Nivel 3 (Avanzado):**  
-        - Palabras homófonas y con doble significado.  
-        - Uso avanzado de mayúsculas y puntuación.  
-        - Redacción de frases con reglas ortográficas complejas.  
+    **Formato obligatorio del JSON**:
+    {
+      "questions": [
+        {
+          "question": "Texto de la pregunta",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores",
+          "explanation": "Explicación breve"
+        },
+        ...
+      ]
+    }
 
-      - **Nivel 4+ (Experto):**  
-        - Excepciones ortográficas y lingüísticas.  
-        - Reglas avanzadas de escritura y estilística.  
-        - Uso de palabras de vocabulario técnico y especializado.  
+    **Requisitos de cada pregunta**:
+    1. "question": la pregunta en español.
+    2. "options": un arreglo con al menos 3 opciones de respuesta.
+    3. "correctAnswer": debe coincidir exactamente con una de las opciones en "options".
+    4. "explanation": justificación breve de por qué la respuesta es correcta.
 
-      **Formato de salida en JSON:**
-      {
-        "questions": [
-          {
-            "question": "¿Cuál es la forma correcta?",
-            "options": ["Opción 1", "Opción 2", "Opción 3"],
-            "correctAnswer": "Opción correcta",
-            "explanation": "Explicación breve"
-          }
-        ]
-      }
+    **Criterios de dificultad por nivel**:
+    - Nivel 1 (Básico - Mejorado):
+      - Identificación y corrección de errores ortográficos comunes.
+      - Diferenciación entre "b" y "v", "c" y "s", "g" y "j".
+      - Uso correcto de tildes básicas en palabras agudas, graves y esdrújulas.
 
-      **Nivel:** $argument
-      
-      Asegúrate de que las preguntas sean desafiantes pero comprensibles y que el formato JSON sea válido.
-      ''';
+    - Nivel 2 (Intermedio - Más desafiante):
+      - Uso de tildes diacríticas en contextos ambiguos.
+      - Conjugación verbal en diferentes tiempos y modos.
+      - Uso de la "h" en palabras homófonas y derivadas.
+      - Identificación y clasificación de diptongos, triptongos y hiatos.
+
+    - Nivel 3 (Avanzado):
+      - Palabras homófonas y con doble significado.
+      - Uso avanzado de mayúsculas y puntuación.
+      - Redacción de frases con reglas ortográficas complejas.
+
+    - Nivel 4+ (Experto):
+      - Excepciones ortográficas y lingüísticas.
+      - Reglas avanzadas de escritura y estilística.
+      - Uso de palabras de vocabulario técnico y especializado.
+
+    **Nivel:** $argument
+
+    Asegúrate de generar 15 preguntas que cumplan estrictamente el formato anterior y de que el JSON sea completamente válido.
+    ''';
 
     case '/dictionary':
       return '''
