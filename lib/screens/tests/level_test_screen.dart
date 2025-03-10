@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uapa_app/screens/tests/question_bank.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
@@ -117,9 +117,9 @@ class _LevelTestScreenState extends State<LevelTestScreen>
   /// 🔹 **Guardar el nivel en Firestore y redirigir**
   void _showFinalScore() async {
     String level;
-    if (_score <= 2) {
+    if (_score <= 15) {
       level = 'Básico';
-    } else if (_score <= 4) {
+    } else if (_score <= 19) {
       level = 'Intermedio';
     } else {
       level = 'Avanzado';

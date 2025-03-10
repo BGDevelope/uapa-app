@@ -47,6 +47,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           lecturaProgress =
               (userProgress.data()?['lectura_progress'] ?? 0.0).toDouble();
         });
+
+        print(
+          "📌 ortografia_progress cargado: $ortografiaProgress",
+        ); // ✅ Verifica que se carga
       }
     }
     setState(() => isLoading = false);
@@ -73,6 +77,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           .collection('test_results')
           .doc(uid)
           .update({module: progress});
+
       setState(() {
         if (module == 'ortografia_progress') {
           ortografiaProgress = progress;
@@ -80,6 +85,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           lecturaProgress = progress;
         }
       });
+
+      print("✅ Se ha actualizado $module en Firebase con valor: $progress");
     }
   }
 

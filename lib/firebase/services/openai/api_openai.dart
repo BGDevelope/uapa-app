@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-Future assistentIA(String command, String argument) async {
+Future assistentIA(
+  String command,
+  String argument,
+  List<String> excludedQuestions,
+) async {
   const apiKey =
       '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';
   const apiUrl = 'https://api.openai.com/v1/chat/completions';
@@ -11,10 +15,12 @@ Future assistentIA(String command, String argument) async {
     "messages": [
       {
         "role": "system",
-        "content":
-            "Eres un asistente educativo especializado en ortografía y lectura.",
+        "content": "Eres un asistente educativo especializado en ortografía.",
       },
-      {"role": "user", "content": getPrompt(command, argument)},
+      {
+        "role": "user",
+        "content": getPrompt(command, argument, excludedQuestions),
+      },
     ],
     "temperature": 0.7,
   };
@@ -23,14 +29,19 @@ Future assistentIA(String command, String argument) async {
     final response = await http.post(
       Uri.parse(apiUrl),
       headers: {
-        'Content-Type': 'application/json',
+        // Asegúrate de incluir charset=UTF-8 en los headers:
+        'Content-Type': 'application/json; charset=UTF-8',
         'Authorization': 'Bearer $apiKey',
+        // Opcionalmente:
+        // 'Accept': 'application/json; charset=UTF-8',
       },
       body: jsonEncode(body),
     );
 
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      // Lee la respuesta con bodyBytes y decodifica a UTF-8 explícitamente:
+      final utf8Body = utf8.decode(response.bodyBytes);
+      final data = jsonDecode(utf8Body);
       final message = data['choices'][0]['message']['content'];
       return message;
     } else {
@@ -41,40 +52,64 @@ Future assistentIA(String command, String argument) async {
   }
 }
 
-String getPrompt(String command, String argument) {
+String getPrompt(
+  String command,
+  String argument,
+  List<String> excludedQuestions,
+) {
   switch (command) {
     case '/orthographyTest':
       return '''
-      Genera 15 preguntas variadas para evaluar la ortografía de un usuario según su nivel de dificultad. 
-      Las preguntas deben abordar errores comunes y reglas ortográficas específicas.
+    Genera exactamente 15 preguntas en un formato JSON válido (ni más ni menos), sin texto adicional o delimitadores de código (no incluyas backticks).
 
-      **Criterios de dificultad por nivel:**
-      
-      - **Nivel 1 (Básico):** Errores ortográficos frecuentes, uso correcto de "b" y "v", "c" y "s", tildes básicas.
-      - **Nivel 2 (Intermedio):** Uso de tildes diacríticas, conjugación verbal, uso de la "h" y diptongos/triptongos.
-      - **Nivel 3 (Avanzado):** Palabras homófonas, palabras con doble significado, uso de mayúsculas y puntuación.
-      - **Nivel 4+ (Experto):** Reglas ortográficas avanzadas, excepciones lingüísticas, vocabulario complejo.
+    No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
 
-      **Formato de salida esperado en JSON:**
-      
-      {
-        "questions": [
-          {
-            "question": "¿Cuál es la forma correcta?",
-            "options": ["Opción 1", "Opción 2", "Opción 3"],
-            "correctAnswer": "Opción correcta",
-            "explanation": "Explicación breve de la respuesta correcta"
-          },
-          ...
-        ]
-      }
+    **Formato obligatorio del JSON**:
+    {
+      "questions": [
+        {
+          "question": "Texto de la pregunta",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores",
+          "explanation": "Explicación breve"
+        },
+        ...
+      ]
+    }
 
-      **Nivel de dificultad solicitado:** $argument
-      
-      Asegúrate de que las preguntas sean desafiantes pero comprensibles y que el formato JSON sea válido.
-      `;
+    **Requisitos de cada pregunta**:
+    1. "question": la pregunta en español.
+    2. "options": un arreglo con al menos 3 opciones de respuesta.
+    3. "correctAnswer": debe coincidir exactamente con una de las opciones en "options".
+    4. "explanation": justificación breve de por qué la respuesta es correcta.
 
-      ''';
+    **Criterios de dificultad por nivel**:
+    - Nivel 1 (Básico - Mejorado):
+      - Identificación y corrección de errores ortográficos comunes.
+      - Diferenciación entre "b" y "v", "c" y "s", "g" y "j".
+      - Uso correcto de tildes básicas en palabras agudas, graves y esdrújulas.
+
+    - Nivel 2 (Intermedio - Más desafiante):
+      - Uso de tildes diacríticas en contextos ambiguos.
+      - Conjugación verbal en diferentes tiempos y modos.
+      - Uso de la "h" en palabras homófonas y derivadas.
+      - Identificación y clasificación de diptongos, triptongos y hiatos.
+
+    - Nivel 3 (Avanzado):
+      - Palabras homófonas y con doble significado.
+      - Uso avanzado de mayúsculas y puntuación.
+      - Redacción de frases con reglas ortográficas complejas.
+
+    - Nivel 4+ (Experto):
+      - Excepciones ortográficas y lingüísticas.
+      - Reglas avanzadas de escritura y estilística.
+      - Uso de palabras de vocabulario técnico y especializado.
+
+    **Nivel:** $argument
+
+    Asegúrate de generar 15 preguntas que cumplan estrictamente el formato anterior y de que el JSON sea completamente válido.
+    ''';
+
     case '/dictionary':
       return '''
       Actúa como un diccionario de español. Define la palabra "$argument", proporciona su categoría gramatical (sustantivo, verbo, adjetivo, etc.), un sinónimo y tres ejemplos de uso.
