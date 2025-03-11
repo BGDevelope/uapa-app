@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
+import 'package:uapa_app/screens/progress/mod-challenge/challenges_screen.dart';
 import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
@@ -246,7 +247,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           "Enfrenta retos y pon a prueba tus habilidades.",
                       icon: Icons.bolt_rounded,
                       onTap: () {
-                        // Acción para el Modo Desafío
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => DesafiosApp(),
+                          ),
+                        );
                       },
                     ),
                     const SizedBox(height: 50),

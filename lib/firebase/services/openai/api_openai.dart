@@ -7,7 +7,7 @@ Future assistentIA(
   List<String> excludedQuestions,
 ) async {
   const apiKey =
-      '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';
+      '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';
   const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
   final Map<String, dynamic> body = {
@@ -121,6 +121,45 @@ String getPrompt(
           category: Categoria gramatical,
           synonym: Sinonimos,
           examples: Ejemplos de uso
+      ''';
+
+    case '/challenge':
+      return '''
+     Genera 10 ejercicios avanzados relacionados con la ortografía y la comprensión lectora del idioma español.
+
+      Los desafíos estarán en las siguientes categorías:
+
+        4 ejercicios donde se envíe una definición de una palabra con 3 posibles respuestas.
+
+        4 ejercicios donde se envíe una palabra con 3 posibles definiciones de la misma.
+
+        2 ejercicios donde se envíe un pequeño párrafo con 3 posibles contextos.
+
+      El formato debe llegar en un array de JSON con la siguiente estructura:
+
+        [
+          {
+          "typeChallenge": "wordmeaning",
+          "descripcion": "Selecciona la palabra que coincide con la definición dada.",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Opción correcta"
+          },
+          {
+          "typeChallenge": "correctword",
+          "descripcion": "Elige la definición correcta para la palabra presentada.",
+          "options": ["Definición 1", "Definición 2", "Definición 3"],
+          "correctAnswer": "Definición correcta"
+          },
+          {
+          "typeChallenge": "textcontext",
+          "descripcion": "Lee el párrafo y selecciona el contexto más apropiado.",
+          "options": ["Contexto 1", "Contexto 2", "Contexto 3"],
+          "correctAnswer": "Contexto correcto"
+          }
+        ]
+
+      ¡Asegúrate de que las preguntas sean desafiantes y fomenten el aprendizaje profundo! 
+
       ''';
 
     default:
