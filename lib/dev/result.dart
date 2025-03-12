@@ -206,3 +206,33 @@ class OrtografiaResultsScreen extends StatelessWidget {
     );
   }
 }
+
+Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Progreso:",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                    ), // Espaciado extra
+                    child: LinearProgressIndicator(
+                      value: _exerciseCompletion.where((e) => e).length / 100.0,
+                      backgroundColor: Colors.grey[300],
+                      color: Colors.blueAccent,
+                      minHeight: 8, // 🔹 Grosor de la barra
+                    ),
+                  ),
+                ),
+                Text(
+                  "${(_exerciseCompletion.where((e) => e).length)} niveles",
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ],
+            ),
+          ),

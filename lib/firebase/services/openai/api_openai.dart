@@ -15,7 +15,8 @@ Future assistentIA(
     "messages": [
       {
         "role": "system",
-        "content": "Eres un asistente educativo especializado en ortografía.",
+        "content":
+            "Eres un asistente educativo especializado en Lectura y ortografía.",
       },
       {
         "role": "user",
