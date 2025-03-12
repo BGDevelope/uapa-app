@@ -162,6 +162,61 @@ String getPrompt(
       ¡Asegúrate de que las preguntas sean desafiantes y fomenten el aprendizaje profundo! 
 
       ''';
+    case '/readingExercise':
+      return '''
+    Genera exactamente 10 ejercicios de lectura en un formato JSON válido.
+
+    No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
+
+    **Formato obligatorio del JSON**:
+    {
+      "questions": [
+        {
+          "type": "fill_in_the_blank",  // Tipos: fill_in_the_blank, order_sentence, comprehension
+          "question": "Texto de la pregunta",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores",
+          "explanation": "Explicación breve"
+        },
+        ...
+      ]
+    }
+
+    **Tipos de Ejercicios**:
+    - **fill_in_the_blank**: Completar espacios en blanco con palabras correctas.
+    - **order_sentence**: Ordenar frases correctamente.
+    - **comprehension**: Responder preguntas sobre un texto.
+
+    **Nivel:** $argument
+
+    Asegúrate de que el JSON sea completamente válido.
+    ''';
+
+    case '/audioExercise':
+      return '''
+        Genera un ejercicio de audio basado en el nivel "$argument".  
+        Debes devolver un JSON con el siguiente formato:
+
+        {
+          "audioText": "Texto que el usuario debe escuchar",
+          "audioUrl": "URL del archivo de audio",
+          "question": "Pregunta sobre el audio",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores"
+        }
+
+        - Si no tienes una URL de audio real, proporciona solo el campo "audioText" y dejaremos que el TTS lo convierta en audio.
+        - La pregunta debe estar relacionada con el contenido del audio.
+        - Nivel de dificultad: $argument
+      ''';
+    case '/writingExercise':
+      return '''
+      Genera un ejercicio de escritura en JSON:
+      {
+        "sentence": "Completar: El ___ está en la mesa.",
+        "correctAnswer": "libro"
+      }
+      ''';
 
     default:
       return 'Comando no reconocido.';

@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uapa_app/loaders/loading_animation.dart';
+import 'package:uapa_app/firebase/services/openai/api_openai.dart';
 
 class LecturaQuizScreen extends StatefulWidget {
   final int level;
@@ -16,140 +19,303 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   List<Map<String, dynamic>> _questions = [];
   int _currentQuestionIndex = 0;
   int _score = 0;
-  int _timeLeft = 30; // ⏳ Tiempo por pregunta
+  bool _isLoading = true;
   Timer? _timer;
+  int _timeLeft = 30;
 
   @override
   void initState() {
     super.initState();
     _loadQuestions();
-    _startTimer();
   }
 
-  /// 🔹 Cargar preguntas según el nivel
-  void _loadQuestions() {
-    _questions = _getQuestionsForLevel(widget.level);
+  /// Carga las preguntas desde tu backend / API
+  Future<void> _loadQuestions() async {
+    try {
+      User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      // Leer datos previos del usuario si lo deseas
+      DocumentSnapshot<Map<String, dynamic>> userProgress =
+          await FirebaseFirestore.instance
+              .collection('test_results')
+              .doc(user.uid)
+              .get();
+
+      List<String> excludedQuestions = [];
+      if (userProgress.exists) {
+        Map<String, dynamic>? data = userProgress.data();
+        if (data != null && data.containsKey("excludedQuestions")) {
+          excludedQuestions = List<String>.from(data["excludedQuestions"]);
+        }
+      }
+
+      // Llamada a tu API de lectura
+      String response = await assistentIA(
+        '/readingExercise',
+        widget.level.toString(),
+        excludedQuestions,
+      );
+
+      // Validaciones mínimas
+      if (response.isEmpty ||
+          (!response.trim().startsWith("{") &&
+              !response.trim().startsWith("["))) {
+        print("Error: Respuesta de la API no válida o vacía");
+        return;
+      }
+
+      Map<String, dynamic> jsonData = jsonDecode(response);
+      if (!jsonData.containsKey("questions") ||
+          jsonData["questions"] is! List) {
+        print(
+          "Error: El JSON no contiene 'questions' o no es una lista válida.",
+        );
+        return;
+      }
+
+      // Actualizamos estado
+      setState(() {
+        _questions = List<Map<String, dynamic>>.from(jsonData["questions"]);
+        _isLoading = false;
+        _startTimer();
+      });
+    } catch (e, stacktrace) {
+      print("Error al cargar preguntas: $e");
+      print(stacktrace);
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
-  /// 🔹 Generar preguntas dinámicamente según el nivel
-  List<Map<String, dynamic>> _getQuestionsForLevel(int level) {
-    List<Map<String, dynamic>> questions = [
-      {
-        "question": "¿Cuál es la palabra correctamente escrita?",
-        "options": ["Haber", "Aver", "Averr", "Haver"],
-        "answer": "Haber",
-      },
-      {
-        "question": "¿Qué signo de puntuación se usa para cerrar una oración?",
-        "options": [".", ":", ";", ","],
-        "answer": ".",
-      },
-      {
-        "question": "¿Cuál es el sinónimo de 'feliz'?",
-        "options": ["Triste", "Alegre", "Enojado", "Aburrido"],
-        "answer": "Alegre",
-      },
-    ];
-    return questions;
-  }
-
-  /// 🔹 Iniciar temporizador
+  /// Inicia/Restablece el contador
   void _startTimer() {
+    _timer?.cancel();
+    _timeLeft = 30;
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        _timer?.cancel();
+        return;
+      }
       if (_timeLeft > 0) {
-        setState(() {
-          _timeLeft--;
-        });
+        setState(() => _timeLeft--);
       } else {
         _nextQuestion(false);
       }
     });
   }
 
-  /// 🔹 Verificar respuesta y avanzar
+  /// Avanza a la siguiente pregunta
   void _nextQuestion(bool correct) {
     if (correct) {
-      _score += 10;
+      _score += 10; // Suma puntos
     }
-
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
         _currentQuestionIndex++;
-        _timeLeft = 30;
+        _startTimer(); // Reiniciar el timer en cada pregunta
       });
     } else {
       _endQuiz();
     }
   }
 
-  /// 🔹 Finalizar quiz y guardar progreso
-  void _endQuiz() {
+  /// Termina el quiz y guarda resultados
+  Future<void> _endQuiz() async {
     _timer?.cancel();
-    _saveProgress();
-  }
-
-  /// 🔹 Guardar progreso en Firebase
-  Future<void> _saveProgress() async {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    int stars = _calculateStars();
-    DocumentReference userRef = FirebaseFirestore.instance
+    double finalScore = _score.toDouble();
+
+    // Aquí podrías calcular estrellas, guardar progreso, etc.
+    // Ejemplo sencillo:
+    await FirebaseFirestore.instance
         .collection('test_results')
-        .doc(user.uid);
+        .doc(user.uid)
+        .set({
+          "stars_lectura": {widget.level.toString(): finalScore},
+          "completed_levels_lectura": FieldValue.arrayUnion([
+            widget.level.toString(),
+          ]),
+          "lectura_progress": widget.level / 100.0,
+        }, SetOptions(merge: true));
 
-    await userRef.set({
-      "stars_lectura": {
-        widget.level.toString(): stars,
-      }, // Ahora es específico de lectura
-      "completed_levels_lectura": FieldValue.arrayUnion([
-        widget.level.toString(),
-      ]), // Separa niveles de lectura
-      "lectura_progress":
-          widget.level / 100.0, // Mantiene el progreso solo de lectura
-    }, SetOptions(merge: true));
-
-    Navigator.pop(context, _score.toDouble());
+    // Retornamos al anterior con la puntuación
+    Navigator.pop(context, finalScore);
   }
 
-  /// 🔹 Calcular estrellas según el puntaje
-  int _calculateStars() {
-    if (_score >= 30) return 3;
-    if (_score >= 20) return 2;
-    if (_score >= 10) return 1;
-    return 0;
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Si sigue cargando, mostramos la animación
+    if (_isLoading) {
+      return const LoadingAnimationScreen();
+    }
+
+    // Contenido principal con diseño elegante
+    final currentQuestion = _questions[_currentQuestionIndex];
+
     return Scaffold(
-      appBar: AppBar(title: Text("Nivel ${widget.level}")),
-      body:
-          _questions.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : Column(
-                children: [
-                  Text(
-                    "Tiempo restante: $_timeLeft s",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    _questions[_currentQuestionIndex]["question"],
-                    style: const TextStyle(fontSize: 20),
-                  ),
-                  ..._questions[_currentQuestionIndex]["options"].map((option) {
-                    return ElevatedButton(
-                      onPressed: () {
-                        bool isCorrect =
-                            option ==
-                            _questions[_currentQuestionIndex]["answer"];
-                        _nextQuestion(isCorrect);
-                      },
-                      child: Text(option),
-                    );
-                  }).toList(),
-                ],
+      // AppBar con gradiente
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: Text(
+          "Nivel ${widget.level}",
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF022B3A), Color(0xFF063B54)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, size: 28, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: Container(
+        // Fondo con gradiente
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF022B3A), Color(0xFF063B54)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Barra de progreso y tiempo
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                child: Column(
+                  children: [
+                    // Progreso según el índice de pregunta
+                    LinearProgressIndicator(
+                      value: (_currentQuestionIndex + 1) / _questions.length,
+                      backgroundColor: Colors.grey[700],
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Color.fromARGB(255, 245, 146, 16),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    // Info: pregunta actual / total, y tiempo restante
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "Pregunta ${_currentQuestionIndex + 1}/${_questions.length}",
+                          style: const TextStyle(
+                            color: Color.fromARGB(115, 255, 255, 255),
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          "⏳ $_timeLeft s",
+                          style: TextStyle(
+                            color:
+                                _timeLeft <= 10
+                                    ? Colors.redAccent
+                                    : Colors.greenAccent,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(height: 50),
+              // Tarjeta con la pregunta
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Card(
+                        color: Colors.white.withOpacity(0.1),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        elevation: 5,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            currentQuestion["question"],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      // Opciones
+                      ...currentQuestion["options"].map<Widget>((option) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              bool isCorrect =
+                                  (option == currentQuestion["correctAnswer"]);
+                              _nextQuestion(isCorrect);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color.fromARGB(
+                                255,
+                                245,
+                                146,
+                                16,
+                              ),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: Text(
+                              option,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
