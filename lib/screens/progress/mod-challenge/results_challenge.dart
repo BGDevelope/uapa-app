@@ -12,45 +12,55 @@ class ResultScreen extends StatelessWidget {
     required this.totalPreguntas,
     required this.selectedAnswers,
     required this.data,
-  });
+    Key? key,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: const Color.fromARGB(255, 3, 62, 73),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 🔹 Encabezado con puntaje
+            // 🔹 Encabezado con Gradiente y Mejor Diseño
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.blueAccent, Colors.deepPurple],
+              padding: const EdgeInsets.symmetric(vertical: 25),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF063B54), Color.fromARGB(255, 3, 62, 73)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(30),
-                  bottomRight: Radius.circular(30),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(25),
+                  bottomRight: Radius.circular(25),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
               child: Column(
                 children: [
                   const Text(
                     "Resultados del Desafío",
                     style: TextStyle(
-                      fontSize: 26,
+                      fontSize: 28,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
+                      letterSpacing: 1.2,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     "Puntuación: $correctAnswers / $totalPreguntas",
                     style: const TextStyle(
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: Colors.white70,
                     ),
@@ -59,25 +69,35 @@ class ResultScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
-            // 🔹 Lista de respuestas
+            // 🔹 Lista de respuestas con mejor formato y animación
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 itemCount: data.length,
                 itemBuilder: (context, index) {
                   bool isCorrect =
                       selectedAnswers[index] == data[index]['correctAnswer'];
 
-                  return Card(
-                    color:
-                        isCorrect ? Colors.green.shade900 : Colors.red.shade900,
-                    shape: RoundedRectangleBorder(
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    margin: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color:
+                          isCorrect
+                              ? Colors.green.shade800.withOpacity(0.9)
+                              : Colors.red.shade800.withOpacity(0.9),
                       borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 5,
+                          offset: const Offset(2, 2),
+                        ),
+                      ],
                     ),
-                    elevation: 4,
-                    margin: const EdgeInsets.symmetric(vertical: 8),
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
                       child: Column(
@@ -87,11 +107,11 @@ class ResultScreen extends StatelessWidget {
                             data[index]['descripcion'],
                             style: const TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             "Tu respuesta: ${selectedAnswers[index]}",
                             style: TextStyle(
@@ -119,35 +139,36 @@ class ResultScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
-            // 🔹 Botón de Volver al Inicio
+            // 🔹 Botón de Volver con efecto más atractivo
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
               child: ElevatedButton(
                 onPressed: () {
-                  // 🔹 Redirigir al usuario a la pantalla de Home y eliminar el historial
+                  // 🔹 Volver a la pantalla principal con animación
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (context) => const HomeScreen()),
-                    (route) => false, // Elimina todas las rutas anteriores
+                    (route) => false,
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurple,
+                  backgroundColor: const Color.fromARGB(255, 235, 184, 2),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 32,
+                    vertical: 16,
+                    horizontal: 40,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(15),
                   ),
-                  elevation: 5,
+                  elevation: 6,
+                  shadowColor: const Color.fromARGB(255, 255, 26, 1),
                 ),
                 child: const Text(
                   "Volver al Inicio",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
               ),
             ),

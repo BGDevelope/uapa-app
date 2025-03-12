@@ -1,18 +1,19 @@
 import 'dart:convert';
 import 'package:lottie/lottie.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
+import 'package:uapa_app/screens/progress/mod-challenge/results_challenge.dart';
 
 class DesafiosApp extends StatefulWidget {
+  const DesafiosApp({super.key});
+
   @override
   _DesafioAppState createState() => _DesafioAppState();
 }
 
 class _DesafioAppState extends State<DesafiosApp> {
   List<dynamic> data = [];
-  List<dynamic> headersData = [];
+  List<String> headersData = [];
   int counter = 0;
   final int totalPreguntas = 10;
   int correctAnswers = 0;
@@ -35,25 +36,41 @@ class _DesafioAppState extends State<DesafiosApp> {
       return; // Verifica si el widget sigue en el árbol antes de llamar a setState
 
     setState(() {
-      result = decodeText(
-        result.replaceAll('```json', '').replaceAll('```', ''),
-      );
-      data = jsonDecode(result);
-      headersData = data[counter]['descripcion'].split(':');
+      try {
+        result = decodeText(
+          result.replaceAll('```json', '').replaceAll('```', ''),
+        );
+
+        List<dynamic> tempData = jsonDecode(result);
+
+        if (tempData.isNotEmpty) {
+          data = tempData;
+          headersData = data[counter]['descripcion']?.split(':') ?? [];
+        } else {
+          data = [];
+          headersData = [];
+        }
+      } catch (e) {
+        print("Error parsing JSON: $e");
+        data = [];
+        headersData = [];
+      }
     });
   }
 
   void answerQuestion(String answer) {
     selectedAnswers.add(answer);
 
-    if (answer == data[counter]['correctAnswer']) {
+    if (data.isNotEmpty &&
+        counter < data.length &&
+        answer == data[counter]['correctAnswer']) {
       correctAnswers++;
     }
 
-    if (counter < totalPreguntas - 1) {
+    if (counter < totalPreguntas - 1 && counter < data.length - 1) {
       setState(() {
         counter++;
-        headersData = data[counter]['descripcion'].split(':');
+        headersData = data[counter]['descripcion']?.split(':') ?? [];
       });
     } else {
       // Ir a la pantalla de resultados
@@ -74,7 +91,7 @@ class _DesafioAppState extends State<DesafiosApp> {
 
   @override
   Widget build(BuildContext context) {
-    double progress = (counter + 1) / totalPreguntas;
+    double progress = data.isNotEmpty ? (counter + 1) / totalPreguntas : 0;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -95,7 +112,6 @@ class _DesafioAppState extends State<DesafiosApp> {
         backgroundColor: const Color(0xFF063B54),
         body: Column(
           children: [
-            // Barra de progreso
             if (data.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -140,10 +156,9 @@ class _DesafioAppState extends State<DesafiosApp> {
                 ),
               ),
 
-            // Carga de preguntas
             Expanded(
               child:
-                  data.isEmpty
+                  data.isEmpty || counter >= data.length
                       ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -171,7 +186,9 @@ class _DesafioAppState extends State<DesafiosApp> {
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
                             Text(
-                              headersData[0],
+                              headersData.isNotEmpty
+                                  ? headersData[0]
+                                  : "Sin datos",
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 22,
@@ -193,7 +210,9 @@ class _DesafioAppState extends State<DesafiosApp> {
                                 ),
                               ),
                               child: Text(
-                                headersData[1],
+                                headersData.length > 1
+                                    ? headersData[1]
+                                    : "Sin descripción",
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 18,
@@ -212,7 +231,6 @@ class _DesafioAppState extends State<DesafiosApp> {
                       ),
             ),
 
-            // Botón "Abandonar Desafío"
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
               child: _buildExitButton(context),
@@ -282,186 +300,6 @@ class _DesafioAppState extends State<DesafiosApp> {
                   1.2, // 🔹 Espaciado entre letras para mejor visibilidad
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-// Asegúrate de importar la pantalla de inicio
-// import 'package:flutter/material.dart';
-
-class ResultScreen extends StatelessWidget {
-  final int correctAnswers;
-  final int totalPreguntas;
-  final List<String> selectedAnswers;
-  final List<dynamic> data;
-
-  const ResultScreen({
-    required this.correctAnswers,
-    required this.totalPreguntas,
-    required this.selectedAnswers,
-    required this.data,
-    Key? key,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 3, 62, 73),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // 🔹 Encabezado con Gradiente y Mejor Diseño
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 25),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF063B54), Color.fromARGB(255, 3, 62, 73)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(25),
-                  bottomRight: Radius.circular(25),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  const Text(
-                    "Resultados del Desafío",
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    "Puntuación: $correctAnswers / $totalPreguntas",
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // 🔹 Lista de respuestas con mejor formato y animación
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: data.length,
-                itemBuilder: (context, index) {
-                  bool isCorrect =
-                      selectedAnswers[index] == data[index]['correctAnswer'];
-
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                    margin: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color:
-                          isCorrect
-                              ? Colors.green.shade800.withOpacity(0.9)
-                              : Colors.red.shade800.withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(15),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 5,
-                          offset: const Offset(2, 2),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            data[index]['descripcion'],
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            "Tu respuesta: ${selectedAnswers[index]}",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color:
-                                  isCorrect
-                                      ? Colors.greenAccent
-                                      : Colors.orangeAccent,
-                            ),
-                          ),
-                          Text(
-                            "Correcta: ${data[index]['correctAnswer']}",
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.greenAccent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // 🔹 Botón de Volver con efecto más atractivo
-            Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: ElevatedButton(
-                onPressed: () {
-                  // 🔹 Volver a la pantalla principal con animación
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => const HomeScreen()),
-                    (route) => false,
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color.fromARGB(255, 196, 155, 7),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                    horizontal: 40,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  elevation: 6,
-                  shadowColor: const Color.fromARGB(255, 255, 26, 1),
-                ),
-                child: const Text(
-                  "Volver al Inicio",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

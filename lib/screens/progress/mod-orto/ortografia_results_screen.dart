@@ -7,11 +7,11 @@ class OrtografiaResultsScreen extends StatelessWidget {
   final List<Map<String, dynamic>> incorrectAnswers;
 
   const OrtografiaResultsScreen({
-    Key? key,
+    super.key,
     required this.level,
     required this.finalScore,
     required this.incorrectAnswers,
-  }) : super(key: key);
+  });
 
   /// 🔹 Método para obtener las estrellas según la puntuación
   Widget _getStars() {
@@ -192,10 +192,13 @@ class OrtografiaResultsScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: ElevatedButton(
-                  onPressed: () async {
-                    // 🔸 Primero eliminamos todas las pantallas y volvemos a 'home'
+                  onPressed: () {
+                    // 🔹 Obtener el contexto antes de que se desmonte el widget
+                    final currentContext = context;
+
+                    // 🔹 Cerrar la pantalla actual y navegar a 'home'
                     Navigator.popAndPushNamed(
-                      context,
+                      currentContext,
                       '/home',
                       arguments: {
                         'initialProgress':
@@ -203,20 +206,22 @@ class OrtografiaResultsScreen extends StatelessWidget {
                       },
                     );
 
-                    // 🔸 Luego esperamos un poco antes de intentar la segunda navegación
-                    Future.delayed(Duration(milliseconds: 300), () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (_) => OrtografiaExerciseScreen(
-                                initialProgress:
-                                    hasPassed
-                                        ? level / 100.0
-                                        : (level - 1) / 100.0,
-                              ),
-                        ),
-                      );
+                    // 🔹 Esperar a que la navegación inicial se complete antes de hacer otra navegación
+                    Future.delayed(const Duration(milliseconds: 300), () {
+                      if (currentContext.mounted) {
+                        Navigator.push(
+                          currentContext,
+                          MaterialPageRoute(
+                            builder:
+                                (_) => OrtografiaExerciseScreen(
+                                  initialProgress:
+                                      hasPassed
+                                          ? level / 100.0
+                                          : (level - 1) / 100.0,
+                                ),
+                          ),
+                        );
+                      }
                     });
                   },
 
