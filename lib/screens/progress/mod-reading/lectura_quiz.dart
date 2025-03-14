@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uapa_app/loaders/loading_animation.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
+import 'package:uapa_app/screens/progress/mod-reading/lectura_results.dart';
 
 class LecturaQuizScreen extends StatefulWidget {
   final int level;
@@ -22,6 +23,7 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   bool _isLoading = true;
   Timer? _timer;
   int _timeLeft = 30;
+  List<Map<String, dynamic>> _incorrectAnswers = [];
 
   @override
   void initState() {
@@ -128,23 +130,29 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    double finalScore = _score.toDouble();
+    double finalScore = (_score / (_questions.length * 10)) * 100;
 
-    // Aquí podrías calcular estrellas, guardar progreso, etc.
-    // Ejemplo sencillo:
-    await FirebaseFirestore.instance
-        .collection('test_results')
-        .doc(user.uid)
-        .set({
-          "stars_lectura": {widget.level.toString(): finalScore},
-          "completed_levels_lectura": FieldValue.arrayUnion([
-            widget.level.toString(),
-          ]),
-          "lectura_progress": widget.level / 100.0,
-        }, SetOptions(merge: true));
+    // Redirigir a la pantalla de resultados
+    String? action = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) =>
+                ResultadoLecturaScreen(level: widget.level, score: finalScore),
+      ),
+    );
 
-    // Retornamos al anterior con la puntuación
-    Navigator.pop(context, finalScore);
+    // Si el usuario elige "Reintentar nivel", reiniciamos el quiz
+    if (action == "retry") {
+      setState(() {
+        _score = 0;
+        _currentQuestionIndex = 0;
+        _isLoading = true;
+      });
+      _loadQuestions();
+    } else {
+      Navigator.pop(context, finalScore);
+    }
   }
 
   @override

@@ -49,7 +49,7 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
         if (data.containsKey("stars_lectura")) {
           Map<String, dynamic> starsMap = data["stars_lectura"];
           _levelStars = starsMap.map(
-            (key, value) => MapEntry(int.parse(key), value),
+            (key, value) => MapEntry(int.parse(key), (value as num).toInt()),
           );
         }
 
