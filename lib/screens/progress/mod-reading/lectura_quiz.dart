@@ -76,18 +76,22 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         return;
       }
 
-      // Actualizamos estado
-      setState(() {
-        _questions = List<Map<String, dynamic>>.from(jsonData["questions"]);
-        _isLoading = false;
-        _startTimer();
-      });
+      // Verificamos si el widget está montado antes de actualizar el estado
+      if (mounted) {
+        setState(() {
+          _questions = List<Map<String, dynamic>>.from(jsonData["questions"]);
+          _isLoading = false;
+          _startTimer();
+        });
+      }
     } catch (e, stacktrace) {
       print("Error al cargar preguntas: $e");
       print(stacktrace);
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -110,9 +114,22 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   }
 
   /// Avanza a la siguiente pregunta
+  // En el método _nextQuestion de LecturaQuizScreen
   void _nextQuestion(bool correct) {
     if (correct) {
       _score += 10; // Suma puntos
+    } else {
+      // Agregar la respuesta incorrecta a la lista
+      _incorrectAnswers.add({
+        'question': _questions[_currentQuestionIndex]['question'],
+        'selectedAnswer': _questions[_currentQuestionIndex]['options']
+            .firstWhere(
+              (option) =>
+                  option == _questions[_currentQuestionIndex]['selectedAnswer'],
+              orElse: () => '',
+            ),
+        'correctAnswer': _questions[_currentQuestionIndex]['correctAnswer'],
+      });
     }
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
@@ -133,12 +150,16 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     double finalScore = (_score / (_questions.length * 10)) * 100;
 
     // Redirigir a la pantalla de resultados
+    // En el método _endQuiz de LecturaQuizScreen
     String? action = await Navigator.push(
       context,
       MaterialPageRoute(
         builder:
-            (context) =>
-                ResultadoLecturaScreen(level: widget.level, score: finalScore),
+            (context) => ResultadoLecturaScreen(
+              level: widget.level,
+              score: finalScore,
+              incorrectAnswers: _incorrectAnswers,
+            ),
       ),
     );
 

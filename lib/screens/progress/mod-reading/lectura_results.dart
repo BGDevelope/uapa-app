@@ -5,11 +5,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class ResultadoLecturaScreen extends StatelessWidget {
   final int level;
   final double score;
+  final List<Map<String, dynamic>> incorrectAnswers;
 
   const ResultadoLecturaScreen({
     Key? key,
     required this.level,
     required this.score,
+    required this.incorrectAnswers,
   }) : super(key: key);
 
   /// 🔹 Determina cuántas estrellas recibe el usuario
@@ -50,72 +52,198 @@ class ResultadoLecturaScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Resultados del Nivel"),
+        title: const Text(
+          "Resultados del Nivel",
+          style: TextStyle(color: Colors.white, fontSize: 24),
+        ),
         centerTitle: true,
-        backgroundColor: Colors.blueAccent,
+        backgroundColor: Color(0xFF022B3A),
+        elevation: 0,
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF022B3A), Color(0xFF022B3A)],
+          ),
+        ),
+        child: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // ✅ Mensaje de resultado
-              Text(
-                passed
-                    ? "¡Felicidades! Has completado el nivel $level"
-                    : "No alcanzaste la puntuación mínima. Debes repetir el nivel.",
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-
-              // ⭐⭐ Mostrar estrellas obtenidas
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(3, (index) {
-                  return Icon(
-                    index < stars ? Icons.star : Icons.star_border,
-                    color: Colors.amber,
-                    size: 40,
-                  );
-                }),
-              ),
-              const SizedBox(height: 20),
-
-              // 🎯 Mostrar la puntuación obtenida
-              Text(
-                "Puntuación: ${score.toInt()}",
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
+              // 🏆 Encabezado de felicitaciones o mensaje de reintento
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Text(
+                      passed
+                          ? "¡Felicidades! Has completado el nivel 🎉"
+                          : "¡Debes intentarlo nuevamente!",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      "Nivel $level - Puntuación: ${score.toStringAsFixed(2)}%",
+                      style: const TextStyle(
+                        fontSize: 20,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 40),
 
-              // 🔘 Botón para avanzar si pasó o repetir si falló
-              ElevatedButton(
-                onPressed: () async {
-                  await _saveProgress();
-                  if (passed) {
-                    Navigator.pop(context);
-                  } else {
-                    Navigator.pop(context, "retry");
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: passed ? Colors.green : Colors.red,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 30,
+              // 📊 Resultado visual con color dinámico y estrellas
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 60,
+                      backgroundColor:
+                          passed
+                              ? Colors.greenAccent[400]
+                              : Colors.redAccent[400],
+                      child: Text(
+                        "${score.toStringAsFixed(0)}%",
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        3, // Siempre se muestran tres estrellas
+                        (index) => Icon(
+                          Icons.star,
+                          color:
+                              index < stars
+                                  ? Colors.amber
+                                  : const Color.fromARGB(
+                                    78,
+                                    194,
+                                    187,
+                                    187,
+                                  ), // Las estrellas vacías son grises
+                          size: 40,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 📌 Contenido principal (evita espacios en blanco)
+              Expanded(
+                child:
+                    passed && incorrectAnswers.isNotEmpty
+                        ? Column(
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Text(
+                                "Respuestas incorrectas:",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: ListView.builder(
+                                itemCount: incorrectAnswers.length,
+                                itemBuilder: (context, index) {
+                                  final question = incorrectAnswers[index];
+                                  return Card(
+                                    color: const Color.fromARGB(
+                                      255,
+                                      137,
+                                      181,
+                                      182,
+                                    ).withOpacity(0.1),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 6,
+                                    ),
+                                    child: ListTile(
+                                      title: Text(
+                                        question["question"],
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Tu respuesta: ${question["selectedAnswer"]}",
+                                            style: const TextStyle(
+                                              color: Colors.redAccent,
+                                            ),
+                                          ),
+                                          Text(
+                                            "Respuesta correcta: ${question["correctAnswer"]}",
+                                            style: const TextStyle(
+                                              color: Colors.greenAccent,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        )
+                        : const SizedBox(), // 🔹 Evita espacios innecesarios cuando se reprueba
+              ),
+
+              // 🔄 Botón para reintentar o continuar
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await _saveProgress();
+                    if (passed) {
+                      Navigator.pop(context);
+                    } else {
+                      Navigator.pop(context, "retry");
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        passed
+                            ? const Color.fromARGB(255, 219, 128, 8)
+                            : const Color.fromARGB(255, 246, 62, 62),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 14,
+                    ),
                   ),
-                ),
-                child: Text(
-                  passed ? "Continuar al siguiente nivel" : "Reintentar nivel",
-                  style: const TextStyle(fontSize: 18, color: Colors.white),
+                  child: Text(
+                    passed ? "Volver a los niveles" : "Reintentar",
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],
