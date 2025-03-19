@@ -22,8 +22,9 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   int _score = 0;
   bool _isLoading = true;
   Timer? _timer;
-  int _timeLeft = 30;
+  int _timeLeft = 120; // 2 minutos
   List<Map<String, dynamic>> _incorrectAnswers = [];
+  TextEditingController _writingController = TextEditingController();
 
   @override
   void initState() {
@@ -31,13 +32,11 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     _loadQuestions();
   }
 
-  /// Carga las preguntas desde tu backend / API
   Future<void> _loadQuestions() async {
     try {
       User? user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
 
-      // Leer datos previos del usuario si lo deseas
       DocumentSnapshot<Map<String, dynamic>> userProgress =
           await FirebaseFirestore.instance
               .collection('test_results')
@@ -52,14 +51,12 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         }
       }
 
-      // Llamada a tu API de lectura
       String response = await assistentIA(
         '/readingExercise',
         widget.level.toString(),
         excludedQuestions,
       );
 
-      // Validaciones mínimas
       if (response.isEmpty ||
           (!response.trim().startsWith("{") &&
               !response.trim().startsWith("["))) {
@@ -76,7 +73,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         return;
       }
 
-      // Verificamos si el widget está montado antes de actualizar el estado
       if (mounted) {
         setState(() {
           _questions = List<Map<String, dynamic>>.from(jsonData["questions"]);
@@ -95,10 +91,12 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     }
   }
 
-  /// Inicia/Restablece el contador
   void _startTimer() {
     _timer?.cancel();
-    _timeLeft = 30;
+
+    // Establecer el tiempo inicial según el tipo de pregunta
+    _timeLeft =
+        _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 30;
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -108,40 +106,36 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
       if (_timeLeft > 0) {
         setState(() => _timeLeft--);
       } else {
-        _nextQuestion(false);
+        _nextQuestion(false); // Si el tiempo se acaba, se considera incorrecta
       }
     });
   }
 
-  /// Avanza a la siguiente pregunta
-  // En el método _nextQuestion de LecturaQuizScreen
   void _nextQuestion(bool correct) {
     if (correct) {
-      _score += 10; // Suma puntos
+      _score += 10;
     } else {
-      // Agregar la respuesta incorrecta a la lista
       _incorrectAnswers.add({
         'question': _questions[_currentQuestionIndex]['question'],
-        'selectedAnswer': _questions[_currentQuestionIndex]['options']
-            .firstWhere(
-              (option) =>
-                  option == _questions[_currentQuestionIndex]['selectedAnswer'],
-              orElse: () => '',
-            ),
+        'selectedAnswer':
+            _questions[_currentQuestionIndex]['type'] == "writing"
+                ? _writingController.text
+                : _questions[_currentQuestionIndex]['selectedAnswer'],
         'correctAnswer': _questions[_currentQuestionIndex]['correctAnswer'],
+        'explanation': _questions[_currentQuestionIndex]['explanation'],
       });
     }
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
         _currentQuestionIndex++;
-        _startTimer(); // Reiniciar el timer en cada pregunta
+        _writingController.clear(); // Limpiar el campo de escritura
+        _startTimer(); // Reiniciar el temporizador con el tiempo adecuado
       });
     } else {
       _endQuiz();
     }
   }
 
-  /// Termina el quiz y guarda resultados
   Future<void> _endQuiz() async {
     _timer?.cancel();
     User? user = FirebaseAuth.instance.currentUser;
@@ -149,8 +143,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
 
     double finalScore = (_score / (_questions.length * 10)) * 100;
 
-    // Redirigir a la pantalla de resultados
-    // En el método _endQuiz de LecturaQuizScreen
     String? action = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -163,7 +155,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
       ),
     );
 
-    // Si el usuario elige "Reintentar nivel", reiniciamos el quiz
     if (action == "retry") {
       setState(() {
         _score = 0;
@@ -179,21 +170,19 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _writingController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Si sigue cargando, mostramos la animación
     if (_isLoading) {
       return const LoadingAnimationScreen();
     }
 
-    // Contenido principal con diseño elegante
     final currentQuestion = _questions[_currentQuestionIndex];
 
     return Scaffold(
-      // AppBar con gradiente
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(
@@ -220,7 +209,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         ),
       ),
       body: Container(
-        // Fondo con gradiente
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [Color(0xFF022B3A), Color(0xFF063B54)],
@@ -231,7 +219,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Barra de progreso y tiempo
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -239,7 +226,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                 ),
                 child: Column(
                   children: [
-                    // Progreso según el índice de pregunta
                     LinearProgressIndicator(
                       value: (_currentQuestionIndex + 1) / _questions.length,
                       backgroundColor: Colors.grey[700],
@@ -248,7 +234,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    // Info: pregunta actual / total, y tiempo restante
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -277,7 +262,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                 ),
               ),
               const SizedBox(height: 50),
-              // Tarjeta con la pregunta
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -303,40 +287,97 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      // Opciones
-                      ...currentQuestion["options"].map<Widget>((option) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              bool isCorrect =
-                                  (option == currentQuestion["correctAnswer"]);
-                              _nextQuestion(isCorrect);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color.fromARGB(
-                                255,
-                                245,
-                                146,
-                                16,
-                              ),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
+                      if (currentQuestion["type"] == "writing")
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: TextField(
+                            controller: _writingController,
+                            maxLines: 5,
+                            decoration: InputDecoration(
+                              hintText: "Escribe la corrección aquí...",
+                              border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
+                              filled: true,
+                              fillColor: Colors.white.withOpacity(0.1),
                             ),
-                            child: Text(
-                              option,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      if (currentQuestion["type"] == "selection")
+                        Column(
+                          children:
+                              (currentQuestion["options"] as List<dynamic>)
+                                  .map(
+                                    (option) => Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8.0,
+                                      ),
+                                      child: ElevatedButton(
+                                        onPressed: () {
+                                          bool isCorrect =
+                                              option ==
+                                              currentQuestion["correctAnswer"];
+                                          _nextQuestion(isCorrect);
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color.fromARGB(
+                                            255,
+                                            245,
+                                            146,
+                                            16,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 14,
+                                            horizontal: 30,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          option,
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                        ),
+                      const SizedBox(height: 24),
+                      if (currentQuestion["type"] == "writing")
+                        ElevatedButton(
+                          onPressed: () {
+                            bool isCorrect =
+                                _writingController.text.trim() ==
+                                currentQuestion["correctAnswer"];
+                            _nextQuestion(isCorrect);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color.fromARGB(
+                              255,
+                              245,
+                              146,
+                              16,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 14,
+                              horizontal: 30,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                        );
-                      }).toList(),
+                          child: const Text(
+                            "Enviar",
+                            style: TextStyle(fontSize: 18, color: Colors.white),
+                          ),
+                        ),
                     ],
                   ),
                 ),

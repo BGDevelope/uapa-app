@@ -1,238 +1,239 @@
-import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
-class OrtografiaResultsScreen extends StatelessWidget {
-  final int level;
-  final double finalScore;
-  final List<Map<String, dynamic>> incorrectAnswers;
+Future assistentIA(
+  String command,
+  String argument,
+  List<String> excludedQuestions,
+) async {
+  const apiKey =
+      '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';
+  const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
-  const OrtografiaResultsScreen({
-    Key? key,
-    required this.level,
-    required this.finalScore,
-    required this.incorrectAnswers,
-  }) : super(key: key);
+  final Map<String, dynamic> body = {
+    "model": "gpt-3.5-turbo",
+    "messages": [
+      {
+        "role": "system",
+        "content":
+            "Eres un asistente educativo especializado en Lectura y ortografía.",
+      },
+      {
+        "role": "user",
+        "content": getPrompt(command, argument, excludedQuestions),
+      },
+    ],
+    "temperature": 0.7,
+  };
 
-  /// 🔹 Obtiene el número de estrellas según la puntuación
-  int _getStarCount() {
-    if (finalScore < 70) return 0; // No pasa
-    if (finalScore >= 70 && finalScore < 80) return 1; // ⭐
-    if (finalScore >= 80 && finalScore < 95) return 2; // ⭐⭐
-    return 3; // ⭐⭐⭐
-  }
-
-  /// 🔹 Obtiene el color de fondo basado en el resultado
-  Color _getBackgroundColor() {
-    if (finalScore < 70) return Colors.redAccent[400]!;
-    if (finalScore >= 70 && finalScore < 80) return Colors.orangeAccent[400]!;
-    if (finalScore >= 80 && finalScore < 95) return Colors.yellow[700]!;
-    return Colors.greenAccent[400]!;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    int starCount = _getStarCount();
-    bool passed = finalScore >= 70;
-
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF07202A), Color(0xFF0B2833)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // 🏆 Encabezado
-              Container(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Text(
-                      passed ? "¡Nivel Completado!" : "¡No aprobaste!",
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      "Nivel $level - Puntuación: ${finalScore.toStringAsFixed(2)}%",
-                      style: const TextStyle(
-                        fontSize: 20,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 📊 Resultado visual con color según el puntaje
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: CircleAvatar(
-                  radius: 60,
-                  backgroundColor: _getBackgroundColor(),
-                  child: Text(
-                    "${finalScore.toStringAsFixed(0)}%",
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-
-              // ⭐ Mostrar estrellas según el puntaje
-              if (passed)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    starCount,
-                    (index) =>
-                        const Icon(Icons.star, color: Colors.amber, size: 40),
-                  ),
-                ),
-
-              // ❌ Respuestas incorrectas
-              if (incorrectAnswers.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text(
-                    "Respuestas incorrectas:",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: incorrectAnswers.length,
-                    itemBuilder: (context, index) {
-                      final question = incorrectAnswers[index];
-                      return Card(
-                        color: Colors.white.withOpacity(0.1),
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        child: ListTile(
-                          title: Text(
-                            question["question"],
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Tu respuesta: ${question["userAnswer"]}",
-                                style: const TextStyle(color: Colors.redAccent),
-                              ),
-                              Text(
-                                "Respuesta correcta: ${question["correctAnswer"]}",
-                                style: const TextStyle(
-                                  color: Colors.greenAccent,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 20),
-
-              // 🔄 Botón para repetir o continuar según el resultado
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: ElevatedButton(
-                  onPressed: () async {
-                    if (!passed) {
-                      // Si no pasó, repetir el nivel
-                      Navigator.pop(context);
-                    } else {
-                      // Si aprobó, desbloquear el siguiente nivel
-                      await Navigator.pushNamedAndRemoveUntil(
-                        context,
-                        '/home',
-                        (route) => false,
-                      );
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (_) => OrtografiaExerciseScreen(
-                                initialProgress: level / 100.0,
-                              ),
-                        ),
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        passed ? Colors.orangeAccent : Colors.redAccent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 14,
-                    ),
-                  ),
-                  child: Text(
-                    passed ? "Continuar" : "Reintentar",
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  try {
+    final response = await http.post(
+      Uri.parse(apiUrl),
+      headers: {
+        // Asegúrate de incluir charset=UTF-8 en los headers:
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Bearer $apiKey',
+        // Opcionalmente:
+        // 'Accept': 'application/json; charset=UTF-8',
+      },
+      body: jsonEncode(body),
     );
+
+    if (response.statusCode == 200) {
+      // Lee la respuesta con bodyBytes y decodifica a UTF-8 explícitamente:
+      final utf8Body = utf8.decode(response.bodyBytes);
+      final data = jsonDecode(utf8Body);
+      final message = data['choices'][0]['message']['content'];
+      return message;
+    } else {
+      print('Error: ${response.statusCode} - ${response.body}');
+    }
+  } catch (e) {
+    print('Error en la solicitud: $e');
   }
 }
 
-Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Progreso:",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8.0,
-                    ), // Espaciado extra
-                    child: LinearProgressIndicator(
-                      value: _exerciseCompletion.where((e) => e).length / 100.0,
-                      backgroundColor: Colors.grey[300],
-                      color: Colors.blueAccent,
-                      minHeight: 8, // 🔹 Grosor de la barra
-                    ),
-                  ),
-                ),
-                Text(
-                  "${(_exerciseCompletion.where((e) => e).length)} niveles",
-                  style: const TextStyle(fontSize: 18),
-                ),
-              ],
-            ),
-          ),
+String getPrompt(
+  String command,
+  String argument,
+  List<String> excludedQuestions,
+) {
+  switch (command) {
+    case '/orthographyTest':
+      return '''
+    Genera exactamente 15 preguntas en un formato JSON válido (ni más ni menos), sin texto adicional o delimitadores de código (no incluyas backticks).
+
+    No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
+
+    **Formato obligatorio del JSON**:
+    {
+      "questions": [
+        {
+          "question": "Texto de la pregunta",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores",
+          "explanation": "Explicación breve"
+        },
+        ...
+      ]
+    }
+
+    **Requisitos de cada pregunta**:
+    1. "question": la pregunta en español.
+    2. "options": un arreglo con al menos 3 opciones de respuesta.
+    3. "correctAnswer": debe coincidir exactamente con una de las opciones en "options".
+    4. "explanation": justificación breve de por qué la respuesta es correcta.
+
+    **Criterios de dificultad por nivel**:
+    - Nivel 1 (Básico - Mejorado):
+      - Identificación y corrección de errores ortográficos comunes.
+      - Diferenciación entre "b" y "v", "c" y "s", "g" y "j".
+      - Uso correcto de tildes básicas en palabras agudas, graves y esdrújulas.
+
+    - Nivel 2 (Intermedio - Más desafiante):
+      - Uso de tildes diacríticas en contextos ambiguos.
+      - Conjugación verbal en diferentes tiempos y modos.
+      - Uso de la "h" en palabras homófonas y derivadas.
+      - Identificación y clasificación de diptongos, triptongos y hiatos.
+
+    - Nivel 3 (Avanzado):
+      - Palabras homófonas y con doble significado.
+      - Uso avanzado de mayúsculas y puntuación.
+      - Redacción de frases con reglas ortográficas complejas.
+
+    - Nivel 4+ (Experto):
+      - Excepciones ortográficas y lingüísticas.
+      - Reglas avanzadas de escritura y estilística.
+      - Uso de palabras de vocabulario técnico y especializado.
+
+    **Nivel:** $argument
+
+    Asegúrate de generar 15 preguntas que cumplan estrictamente el formato anterior y de que el JSON sea completamente válido.
+    ''';
+
+    case '/dictionary':
+      return '''
+      Actúa como un diccionario de español. Define la palabra "$argument", proporciona su categoría gramatical (sustantivo, verbo, adjetivo, etc.), un sinónimo y tres ejemplos de uso.
+      
+      Enviarás la respuesta en un Json con la siguiente estructura:
+        Llaves:
+          word: Palabra buscada,
+          definition: El significado,
+          category: Categoria gramatical,
+          synonym: Sinonimos,
+          examples: Ejemplos de uso
+      ''';
+
+    case '/challenge':
+      return '''
+     Genera 10 ejercicios avanzados relacionados con la ortografía y la comprensión lectora del idioma español.
+
+      Los desafíos estarán en las siguientes categorías:
+
+        4 ejercicios donde se envíe una definición de una palabra con 3 posibles respuestas.
+
+        4 ejercicios donde se envíe una palabra con 3 posibles definiciones de la misma.
+
+        2 ejercicios donde se envíe un pequeño párrafo con 3 posibles contextos.
+
+      El formato debe llegar en un array de JSON con la siguiente estructura:
+
+        [
+          {
+          "typeChallenge": "wordmeaning",
+          "descripcion": "Selecciona la palabra que coincide con la definición dada.",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Opción correcta"
+          },
+          {
+          "typeChallenge": "correctword",
+          "descripcion": "Elige la definición correcta para la palabra presentada.",
+          "options": ["Definición 1", "Definición 2", "Definición 3"],
+          "correctAnswer": "Definición correcta"
+          },
+          {
+          "typeChallenge": "textcontext",
+          "descripcion": "Lee el párrafo y selecciona el contexto más apropiado.",
+          "options": ["Contexto 1", "Contexto 2", "Contexto 3"],
+          "correctAnswer": "Contexto correcto"
+          }
+        ]
+
+      ¡Asegúrate de que las preguntas sean desafiantes y fomenten el aprendizaje profundo! 
+
+      ''';
+    case '/readingExercise':
+      return '''
+    Genera exactamente 10 ejercicios de lectura en un formato JSON válido.
+
+    No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
+
+    **Formato obligatorio del JSON**:
+    {
+      "questions": [
+        {
+          "type": "fill_in_the_blank",  // Tipos: fill_in_the_blank, order_sentence, comprehension, writing
+          "question": "Texto de la pregunta",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores",
+          "explanation": "Explicación breve"
+        },
+        {
+          "type": "writing",  // Tipo: writing
+          "question": "Texto con errores ortográficos",
+          "correctAnswer": "Texto corregido sin errores",
+          "explanation": "Explicación breve de los errores corregidos"
+        },
+        ...
+      ]
+    }
+
+       **Ejemplo**:
+    {
+      "type": "writing",
+      "question": "El niño juega en el parque con su amigo. El perro corre detras de ellos.",
+      "correctAnswer": "El niño juega en el parque con su amigo. El perro corre detrás de ellos.",
+      "explanation": "Se corrigió 'detras' por 'detrás'."
+    }
+    
+
+    **Tipos de Ejercicios**:
+    - **fill_in_the_blank**: Completar espacios en blanco con palabras correctas.
+    - **order_sentence**: Ordenar frases correctamente.
+    - **comprehension**: Responder preguntas sobre un texto.
+    - **writing**: Escribir un texto basado en una consigna.
+
+    **Nivel:** $argument
+
+    Asegúrate de que el JSON sea completamente válido.
+    ''';
+    case '/audioExercise':
+      return '''
+        Genera un ejercicio de audio basado en el nivel "$argument".  
+        Debes devolver un JSON con el siguiente formato:
+
+        {
+          "audioText": "Texto que el usuario debe escuchar",
+          "audioUrl": "URL del archivo de audio",
+          "question": "Pregunta sobre el audio",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores"
+        }
+
+        - Si no tienes una URL de audio real, proporciona solo el campo "audioText" y dejaremos que el TTS lo convierta en audio.
+        - La pregunta debe estar relacionada con el contenido del audio.
+        - Nivel de dificultad: $argument
+      ''';
+    case '/writingExercise':
+      return '''
+      Genera un ejercicio de escritura en JSON:
+      {
+        "sentence": "Completar: El ___ está en la mesa.",
+        "correctAnswer": "libro"
+      }
+      ''';
+
+    default:
+      return 'Comando no reconocido.';
+  }
+}
