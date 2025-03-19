@@ -15,7 +15,8 @@ Future assistentIA(
     "messages": [
       {
         "role": "system",
-        "content": "Eres un asistente educativo especializado en ortografía.",
+        "content":
+            "Eres un asistente educativo especializado en Lectura y ortografía.",
       },
       {
         "role": "user",
@@ -160,6 +161,66 @@ String getPrompt(
 
       ¡Asegúrate de que las preguntas sean desafiantes y fomenten el aprendizaje profundo! 
 
+      ''';
+    case '/readingExercise':
+      return '''
+        Genera exactamente 15 ejercicios de lectura en un formato JSON válido.
+
+        No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
+
+        **Formato obligatorio del JSON**:
+        {
+          "questions": [
+            {
+              "type": "selection",  // Tipo: selection (opciones múltiples)
+              "question": "Texto de la pregunta",
+              "options": ["Opción 1", "Opción 2", "Opción 3"],
+              "correctAnswer": "Una de las opciones anteriores",
+              "explanation": "Explicación breve"
+            },
+            {
+              "type": "writing",  // Tipo: writing (corregir texto)
+              "question": "Texto con errores ortográficos",
+              "correctAnswer": "Texto corregido sin errores",
+              "explanation": "Explicación breve de los errores corregidos"
+            }
+          ]
+        }
+
+        **Instrucciones adicionales**:
+        - Los ejercicios deben ser variados y aleatorios.
+        - Asegúrate de que el JSON sea completamente válido.
+        - Adapta la dificultad de los ejercicios al nivel: $argument.
+        - No incluyas preguntas vacías o mal formateadas.
+        - Si una pregunta tiene opciones, asegúrate de que haya al menos 3 opciones y una respuesta correcta.
+
+        **Nivel:** $argument
+        ''';
+
+    case '/audioExercise':
+      return '''
+        Genera un ejercicio de audio basado en el nivel "$argument".  
+        Debes devolver un JSON con el siguiente formato:
+
+        {
+          "audioText": "Texto que el usuario debe escuchar",
+          "audioUrl": "URL del archivo de audio",
+          "question": "Pregunta sobre el audio",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores"
+        }
+
+        - Si no tienes una URL de audio real, proporciona solo el campo "audioText" y dejaremos que el TTS lo convierta en audio.
+        - La pregunta debe estar relacionada con el contenido del audio.
+        - Nivel de dificultad: $argument
+      ''';
+    case '/writingExercise':
+      return '''
+      Genera un ejercicio de escritura en JSON:
+      {
+        "sentence": "Completar: El ___ está en la mesa.",
+        "correctAnswer": "libro"
+      }
       ''';
 
     default:

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
-import 'package:uapa_app/screens/progress/mod-challenge/challenges_screen.dart';
 import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
+import 'package:uapa_app/screens/progress/mod-challenge/challenges_screen.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({Key? key}) : super(key: key);
