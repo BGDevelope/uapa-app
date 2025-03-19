@@ -73,11 +73,45 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         return;
       }
 
+      // Validar cada pregunta antes de agregarla a la lista
+      List<Map<String, dynamic>> validQuestions = [];
+      for (var question in jsonData["questions"]) {
+        if (question is Map<String, dynamic> &&
+            question.containsKey("type") &&
+            question.containsKey("question") &&
+            question["question"] is String &&
+            question["question"].isNotEmpty) {
+          // Validar opciones para preguntas de selección
+          if (question["type"] == "selection" &&
+              (!question.containsKey("options") ||
+                  question["options"] is! List ||
+                  question["options"].length < 3)) {
+            print("Pregunta de selección inválida: $question");
+            continue;
+          }
+
+          // Validar respuesta correcta
+          if (!question.containsKey("correctAnswer") ||
+              question["correctAnswer"] == null) {
+            print("Pregunta sin respuesta correcta: $question");
+            continue;
+          }
+
+          validQuestions.add(question);
+        } else {
+          print("Pregunta inválida o vacía: $question");
+        }
+      }
+
       if (mounted) {
         setState(() {
-          _questions = List<Map<String, dynamic>>.from(jsonData["questions"]);
+          _questions = validQuestions;
           _isLoading = false;
-          _startTimer();
+          if (_questions.isNotEmpty) {
+            _startTimer();
+          } else {
+            print("No hay preguntas válidas para mostrar.");
+          }
         });
       }
     } catch (e, stacktrace) {
@@ -181,6 +215,19 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     }
 
     final currentQuestion = _questions[_currentQuestionIndex];
+
+    // Verificar si la pregunta es válida
+    if (currentQuestion["question"] == null ||
+        currentQuestion["question"].isEmpty) {
+      return Scaffold(
+        body: Center(
+          child: Text(
+            "La pregunta actual no es válida.",
+            style: TextStyle(color: Colors.white, fontSize: 18),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -287,6 +334,51 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
+
+                      // Manejo de preguntas de tipo "comprehension"
+                      if (currentQuestion["type"] == "comprehension")
+                        Column(
+                          children: [
+                            Text(
+                              currentQuestion["text"],
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                            SizedBox(height: 20),
+                            ...(currentQuestion["questions"] as List<dynamic>)
+                                .map((q) {
+                                  return Column(
+                                    children: [
+                                      Text(
+                                        q["question"],
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                        ),
+                                      ),
+                                      SizedBox(height: 10),
+                                      ...(q["options"] as List<dynamic>).map((
+                                        option,
+                                      ) {
+                                        return ElevatedButton(
+                                          onPressed: () {
+                                            bool isCorrect =
+                                                option == q["correctAnswer"];
+                                            _nextQuestion(isCorrect);
+                                          },
+                                          child: Text(option.toString()),
+                                        );
+                                      }).toList(),
+                                    ],
+                                  );
+                                })
+                                .toList(),
+                          ],
+                        ),
+
+                      // Manejo de preguntas de tipo "writing"
                       if (currentQuestion["type"] == "writing")
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -304,7 +396,10 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                             style: const TextStyle(color: Colors.white),
                           ),
                         ),
-                      if (currentQuestion["type"] == "selection")
+
+                      // Manejo de preguntas de tipo "selection"
+                      if (currentQuestion["type"] == "selection" &&
+                          currentQuestion["options"] is List)
                         Column(
                           children:
                               (currentQuestion["options"] as List<dynamic>)
@@ -338,7 +433,7 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                           ),
                                         ),
                                         child: Text(
-                                          option,
+                                          option.toString(),
                                           style: const TextStyle(
                                             fontSize: 18,
                                             color: Colors.white,
@@ -349,7 +444,10 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                   )
                                   .toList(),
                         ),
+
                       const SizedBox(height: 24),
+
+                      // Botón para enviar respuestas de tipo "writing"
                       if (currentQuestion["type"] == "writing")
                         ElevatedButton(
                           onPressed: () {

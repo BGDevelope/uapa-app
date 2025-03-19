@@ -164,60 +164,42 @@ String getPrompt(
       ''';
     case '/readingExercise':
       return '''
-    Genera exactamente 10 ejercicios de lectura en un formato JSON válido.
+        Genera exactamente 15 ejercicios de lectura en un formato JSON válido.
 
-    No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
+        No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
 
-    **Formato obligatorio del JSON**:
-    {
-      "questions": [
+        **Formato obligatorio del JSON**:
         {
-          "type": "selection",  // Tipo: selection (opciones múltiples)
-          "question": "Texto de la pregunta",
-          "options": ["Opción 1", "Opción 2", "Opción 3"],
-          "correctAnswer": "Una de las opciones anteriores",
-          "explanation": "Explicación breve"
-        },
-        {
-          "type": "writing",  // Tipo: writing (corregir texto)
-          "question": "Texto con errores ortográficos",
-          "correctAnswer": "Texto corregido sin errores",
-          "explanation": "Explicación breve de los errores corregidos"
-        },
-        ...
-      ]
-    }
+          "questions": [
+            {
+              "type": "selection",  // Tipo: selection (opciones múltiples)
+              "question": "Texto de la pregunta",
+              "options": ["Opción 1", "Opción 2", "Opción 3"],
+              "correctAnswer": "Una de las opciones anteriores",
+              "explanation": "Explicación breve"
+            },
+            {
+              "type": "writing",  // Tipo: writing (corregir texto)
+              "question": "Texto con errores ortográficos",
+              "correctAnswer": "Texto corregido sin errores",
+              "explanation": "Explicación breve de los errores corregidos"
+            }
+          ]
+        }
 
-    **Ejemplo de ejercicio de selección**:
-    {
-      "type": "selection",
-      "question": "¿Cuál es la forma correcta de escribir la palabra?",
-      "options": ["Escríptura", "Escritura", "Escriptura"],
-      "correctAnswer": "Escritura",
-      "explanation": "La forma correcta es 'Escritura'."
-    }
+        **Instrucciones adicionales**:
+        - Los ejercicios deben ser variados y aleatorios.
+        - Asegúrate de que el JSON sea completamente válido.
+        - Adapta la dificultad de los ejercicios al nivel: $argument.
+        - No incluyas preguntas vacías o mal formateadas.
+        - Si una pregunta tiene opciones, asegúrate de que haya al menos 3 opciones y una respuesta correcta.
 
-    **Ejemplo de ejercicio de escritura**:
-    {
-      "type": "writing",
-      "question": "El niño juega en el parque con su amigo. El perro corre detras de ellos.",
-      "correctAnswer": "El niño juega en el parque con su amigo. El perro corre detrás de ellos.",
-      "explanation": "Se corrigió 'detras' por 'detrás'."
-    }
+        **Nivel:** $argument
+        ''';
 
-    **Tipos de Ejercicios**:
-    - **fill_in_the_blank**: Completar espacios en blanco con palabras correctas.
-    - **order_sentence**: Ordenar frases correctamente.
-    - **comprehension**: Responder preguntas sobre un texto.
-    - **writing**: Escribir un texto basado en una consigna en un texto con errores ortográficos.
-
-    **Nivel:** $argument
-
-    Asegúrate de que el JSON sea completamente válido.
-    ''';
     case '/audioExercise':
       return '''
-        Genera un ejercicio de audio basado en el nivel "$argument".
+        Genera un ejercicio de audio basado en el nivel "$argument".  
         Debes devolver un JSON con el siguiente formato:
 
         {
