@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
+import 'package:uapa_app/screens/progress/mod-challenge/challenges_screen.dart';
 import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
@@ -47,6 +48,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           lecturaProgress =
               (userProgress.data()?['lectura_progress'] ?? 0.0).toDouble();
         });
+
+        print(
+          "📌 ortografia_progress cargado: $ortografiaProgress",
+        ); // ✅ Verifica que se carga
       }
     }
     setState(() => isLoading = false);
@@ -73,6 +78,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           .collection('test_results')
           .doc(uid)
           .update({module: progress});
+
       setState(() {
         if (module == 'ortografia_progress') {
           ortografiaProgress = progress;
@@ -80,6 +86,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           lecturaProgress = progress;
         }
       });
+
+      print("✅ Se ha actualizado $module en Firebase con valor: $progress");
     }
   }
 
@@ -239,7 +247,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           "Enfrenta retos y pon a prueba tus habilidades.",
                       icon: Icons.bolt_rounded,
                       onTap: () {
-                        // Acción para el Modo Desafío
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => DesafiosApp(),
+                          ),
+                        );
                       },
                     ),
                     const SizedBox(height: 50),

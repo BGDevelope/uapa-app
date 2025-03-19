@@ -20,36 +20,35 @@ class _RankingScreenState extends State<RankingScreen> {
     _loadRankingData();
   }
 
-  /// 🔹 Carga el ranking desde Firebase
+  /// 🔹 Carga los datos del ranking desde Firebase
+  /// 🔹 Carga los datos del ranking desde Firebase
   Future<void> _loadRankingData() async {
     final authService = AuthService();
     List<Map<String, dynamic>> fetchedRanking = await authService.getRanking();
 
-    // Verifica si el widget todavía esta en el árbol
+    // 🔹 Filtrar los datos eliminando los que tienen nivel "básico"
+    List<Map<String, dynamic>> filteredRanking =
+        fetchedRanking
+            .where((item) => item['level']?.toLowerCase() != 'básico')
+            .toList();
+
     if (mounted) {
       setState(() {
-        // Filtramos para mostrar solo niveles "intermedio" y "avanzado"
-        rankingData =
-            fetchedRanking.where((item) {
-              String level = item['level'].toString().toLowerCase();
-              return level == 'intermedio' || level == 'avanzado';
-            }).toList();
-
+        rankingData = filteredRanking;
         _isLoading = false;
       });
     }
   }
 
-  /// 🔹 Color del indicador según el nivel
-
+  /// 🔹 Obtiene el color según el nivel
   Color _getProgressColor(String level) {
     switch (level.toLowerCase()) {
       case 'básico':
         return Colors.redAccent;
       case 'intermedio':
-        return Colors.cyanAccent;
+        return const Color.fromARGB(255, 25, 181, 209);
       case 'avanzado':
-        return Colors.amberAccent;
+        return Colors.amber;
       default:
         return Colors.greenAccent;
     }
@@ -126,14 +125,16 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  /// 🔹 Lista del ranking
+  /// 🔹 Lista de jugadores en el ranking
   Widget _buildRankingList() {
     return Expanded(
       child: ListView.builder(
         itemCount: rankingData.length,
         itemBuilder: (context, index) {
           final item = rankingData[index];
-          final double percentage = item['score'] / item['totalQuestions'];
+          final int score = item['score'];
+          final int totalQuestions = item['totalQuestions'];
+          final double percentage = score / totalQuestions;
           final Color progressColor = _getProgressColor(item['level']);
 
           return Container(
@@ -142,9 +143,12 @@ class _RankingScreenState extends State<RankingScreen> {
               clipper: WaveClipperTwo(flip: true, reverse: false),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF00ACC1), Color(0xFF006064)],
+                    colors: [
+                      progressColor.withOpacity(0.8),
+                      progressColor.withOpacity(0.4),
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -163,7 +167,7 @@ class _RankingScreenState extends State<RankingScreen> {
                     _buildProgressBar(percentage, progressColor),
                     const SizedBox(height: 8),
                     Text(
-                      "Puntuación: ${item['score']} / ${item['totalQuestions']} - Nivel: ${item['level']}",
+                      "Puntuación: $score / $totalQuestions - Nivel: ${item['level']}",
                       style: const TextStyle(
                         fontSize: 15,
                         color: Colors.white70,
@@ -200,10 +204,26 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  /// 🔹 Construye la información del usuario
+  /// 🔹 Construye la información del usuario con estrellas dinámicas
   Widget _buildUserInfo(Map<String, dynamic> item, double percentage) {
-    int starCount = ((percentage) * 5).round();
-    if (starCount > 5) starCount = 5;
+    int score = item['score'];
+    int totalQuestions = item['totalQuestions'];
+
+    int starCount = 0;
+
+    if (totalQuestions == 20) {
+      if (score == 20) {
+        starCount = 5; // 20 respuestas correctas = 5 estrellas
+      } else if (score == 19) {
+        starCount = 4; // 19 respuestas correctas = 4 estrellas
+      } else if (score == 18) {
+        starCount = 3; // 18 respuestas correctas = 3 estrellas
+      } else if (score >= 16 || score <= 17) {
+        starCount = 2; // 18 respuestas correctas = 3 estrellas
+      } else {
+        starCount = (score * 5 ~/ 20); // Para cualquier otro caso
+      }
+    }
 
     return Expanded(
       child: Column(
@@ -221,8 +241,8 @@ class _RankingScreenState extends State<RankingScreen> {
           Row(
             children: List.generate(
               5,
-              (starIndex) => Icon(
-                starIndex < starCount ? Icons.star : Icons.star_border,
+              (index) => Icon(
+                index < starCount ? Icons.star : Icons.star_border,
                 color: Colors.yellow,
                 size: 20,
               ),
