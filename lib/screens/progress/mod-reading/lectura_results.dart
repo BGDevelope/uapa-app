@@ -51,167 +51,259 @@ class ResultadoLecturaScreen extends StatelessWidget {
     bool passed = stars > 0;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: const Text(
           "Resultados del Nivel",
-          style: TextStyle(color: Colors.white, fontSize: 24),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         centerTitle: true,
-        backgroundColor: Color(0xFF022B3A),
-        elevation: 0,
       ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF022B3A), Color(0xFF022B3A)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF022B3A),
+              const Color(0xFF063B54).withOpacity(0.95),
+            ],
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              // 🏆 Encabezado de felicitaciones o mensaje de reintento
-              Padding(
-                padding: const EdgeInsets.all(20),
+              Container(
+                margin: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(25),
+                  border: Border.all(color: Colors.white.withOpacity(0.1)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Column(
                   children: [
                     Text(
-                      passed
-                          ? "¡Felicidades! Has completado el nivel 🎉"
-                          : "¡Debes intentarlo nuevamente!",
-                      textAlign: TextAlign.center,
+                      passed ? "¡Felicidades! 🎉" : "¡Inténtalo de nuevo! 💪",
                       style: const TextStyle(
-                        fontSize: 24,
+                        fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
-                      "Nivel $level - Puntuación: ${score.toStringAsFixed(2)}%",
-                      style: const TextStyle(
-                        fontSize: 20,
-                        color: Colors.white70,
+                      passed
+                          ? "Has completado el nivel exitosamente"
+                          : "Estás cerca de lograrlo",
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white.withOpacity(0.7),
                       ),
                     ),
-                  ],
-                ),
-              ),
-
-              // 📊 Resultado visual con color dinámico y estrellas
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 60,
-                      backgroundColor:
-                          passed
-                              ? Colors.greenAccent[400]
-                              : Colors.redAccent[400],
-                      child: Text(
-                        "${score.toStringAsFixed(0)}%",
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                    const SizedBox(height: 24),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 140,
+                          height: 140,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                passed ? Colors.green : Colors.red,
+                                passed
+                                    ? const Color.fromARGB(255, 13, 173, 96)
+                                    : Colors.redAccent,
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: (passed ? Colors.green : Colors.red)
+                                    .withOpacity(0.3),
+                                blurRadius: 20,
+                                spreadRadius: 5,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        3, // Siempre se muestran tres estrellas
-                        (index) => Icon(
-                          Icons.star,
-                          color:
-                              index < stars
-                                  ? Colors.amber
-                                  : const Color.fromARGB(
-                                    78,
-                                    194,
-                                    187,
-                                    187,
-                                  ), // Las estrellas vacías son grises
-                          size: 40,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 📌 Contenido principal (evita espacios en blanco)
-              Expanded(
-                child:
-                    passed && incorrectAnswers.isNotEmpty
-                        ? Column(
+                        Column(
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: Text(
-                                "Respuestas incorrectas:",
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white70,
-                                ),
+                            Text(
+                              "${score.toStringAsFixed(0)}%",
+                              style: const TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
                               ),
                             ),
-                            Expanded(
-                              child: ListView.builder(
-                                itemCount: incorrectAnswers.length,
-                                itemBuilder: (context, index) {
-                                  final question = incorrectAnswers[index];
-                                  return Card(
-                                    color: const Color.fromARGB(
-                                      255,
-                                      137,
-                                      181,
-                                      182,
-                                    ).withOpacity(0.1),
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 6,
-                                    ),
-                                    child: ListTile(
-                                      title: Text(
-                                        question["question"],
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      subtitle: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            "Tu respuesta: ${question["selectedAnswer"]}",
-                                            style: const TextStyle(
-                                              color: Colors.redAccent,
-                                            ),
-                                          ),
-                                          Text(
-                                            "Respuesta correcta: ${question["correctAnswer"]}",
-                                            style: const TextStyle(
-                                              color: Colors.greenAccent,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
+                            Text(
+                              "Nivel $level",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white.withOpacity(0.9),
                               ),
                             ),
                           ],
-                        )
-                        : const SizedBox(), // 🔹 Evita espacios innecesarios cuando se reprueba
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(3, (index) {
+                        return Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Icon(
+                            Icons.star_rounded,
+                            size: 45,
+                            color:
+                                index < stars
+                                    ? const Color(0xFFE0A307)
+                                    : Colors.white.withOpacity(0.2),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
               ),
 
-              // 🔄 Botón para reintentar o continuar
+              if (passed && incorrectAnswers.isNotEmpty)
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(25),
+                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: Colors.white.withOpacity(0.7),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text(
+                                "Respuestas incorrectas",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: incorrectAnswers.length,
+                            itemBuilder: (context, index) {
+                              final question = incorrectAnswers[index];
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 16),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.1),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      question["question"],
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.close,
+                                          color: Colors.red.withOpacity(0.8),
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            "Tu respuesta: ${question["selectedAnswer"]}",
+                                            style: TextStyle(
+                                              color: Colors.red.withOpacity(
+                                                0.8,
+                                              ),
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_outline,
+                                          color: const Color.fromARGB(
+                                            255,
+                                            14,
+                                            221,
+                                            21,
+                                          ).withOpacity(0.8),
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            "Correcta: ${question["correctAnswer"]}",
+                                            style: TextStyle(
+                                              color: const Color.fromARGB(
+                                                255,
+                                                14,
+                                                221,
+                                                21,
+                                              ).withOpacity(0.8),
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: ElevatedButton(
@@ -226,23 +318,34 @@ class ResultadoLecturaScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor:
                         passed
-                            ? const Color.fromARGB(255, 219, 128, 8)
-                            : const Color.fromARGB(255, 246, 62, 62),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                            ? const Color(0xFFE0A307)
+                            : Colors.red.withOpacity(0.8),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 14,
+                      horizontal: 40,
+                      vertical: 16,
                     ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    elevation: 4,
                   ),
-                  child: Text(
-                    passed ? "Volver a los niveles" : "Reintentar",
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        passed ? Icons.arrow_back : Icons.refresh,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        passed ? "Volver a los niveles" : "Reintentar",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
