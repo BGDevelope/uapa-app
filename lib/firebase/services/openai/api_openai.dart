@@ -172,27 +172,35 @@ String getPrompt(
         {
           "questions": [
             {
-              "type": "selection",  // Tipo: selection (opciones múltiples)
-              "question": "Texto de la pregunta",
+              "type": "comprehension",
+              "text": "Texto para leer (párrafo corto)",
+              "question": "Pregunta sobre el texto",
               "options": ["Opción 1", "Opción 2", "Opción 3"],
               "correctAnswer": "Una de las opciones anteriores",
-              "explanation": "Explicación breve"
-            },
-            {
-              "type": "writing",  // Tipo: writing (corregir texto)
-              "question": "Texto con errores ortográficos",
-              "correctAnswer": "Texto corregido sin errores",
-              "explanation": "Explicación breve de los errores corregidos"
+              "explanation": "Explicación de por qué es la respuesta correcta"
             }
           ]
         }
 
+        **Tipos de ejercicios a incluir**:
+        - Identificación de idea principal
+        - Comprensión de detalles específicos
+        - Inferencia de significados
+        - Identificación del propósito del autor
+        - Análisis de estructura del texto
+        - Vocabulario en contexto
+
+        **Criterios por nivel**:
+        - Básico: Textos cortos con vocabulario simple y preguntas directas
+        - Intermedio: Textos más largos, vocabulario más variado, preguntas de inferencia
+        - Avanzado: Textos complejos, vocabulario avanzado, análisis crítico
+
         **Instrucciones adicionales**:
-        - Los ejercicios deben ser variados y aleatorios.
-        - Asegúrate de que el JSON sea completamente válido.
-        - Adapta la dificultad de los ejercicios al nivel: $argument.
-        - No incluyas preguntas vacías o mal formateadas.
-        - Si una pregunta tiene opciones, asegúrate de que haya al menos 3 opciones y una respuesta correcta.
+        - Los textos deben ser variados (narrativos, informativos, descriptivos)
+        - Adapta la dificultad al nivel: $argument
+        - Asegura que cada pregunta tenga al menos 3 opciones
+        - Las explicaciones deben ser claras y educativas
+        - Evita textos o preguntas repetitivas
 
         **Nivel:** $argument
         ''';

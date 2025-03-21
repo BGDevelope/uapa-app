@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uapa_app/loaders/loading_animation.dart';
@@ -25,6 +26,11 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   int _timeLeft = 120; // 2 minutos
   List<Map<String, dynamic>> _incorrectAnswers = [];
   TextEditingController _writingController = TextEditingController();
+
+  int _retryAttempts = 0;
+  final int maxRetries = 3;
+
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
   @override
   void initState() {
@@ -60,110 +66,173 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
       if (response.isEmpty ||
           (!response.trim().startsWith("{") &&
               !response.trim().startsWith("["))) {
-        print("Error: Respuesta de la API no válida o vacía");
-        return;
+        throw Exception("Invalid API response");
       }
 
       Map<String, dynamic> jsonData = jsonDecode(response);
       if (!jsonData.containsKey("questions") ||
           jsonData["questions"] is! List) {
-        print(
-          "Error: El JSON no contiene 'questions' o no es una lista válida.",
-        );
-        return;
+        throw Exception("Invalid questions format");
       }
 
-      // Validar cada pregunta antes de agregarla a la lista
       List<Map<String, dynamic>> validQuestions = [];
       for (var question in jsonData["questions"]) {
-        if (question is Map<String, dynamic> &&
-            question.containsKey("type") &&
-            question.containsKey("question") &&
-            question["question"] is String &&
-            question["question"].isNotEmpty) {
-          // Validar opciones para preguntas de selección
-          if (question["type"] == "selection" &&
-              (!question.containsKey("options") ||
-                  question["options"] is! List ||
-                  question["options"].length < 3)) {
-            print("Pregunta de selección inválida: $question");
-            continue;
-          }
-
-          // Validar respuesta correcta
-          if (!question.containsKey("correctAnswer") ||
-              question["correctAnswer"] == null) {
-            print("Pregunta sin respuesta correcta: $question");
-            continue;
-          }
-
+        if (_isValidQuestion(question)) {
           validQuestions.add(question);
-        } else {
-          print("Pregunta inválida o vacía: $question");
         }
+      }
+
+      if (validQuestions.isEmpty) {
+        throw Exception("No valid questions found");
       }
 
       if (mounted) {
         setState(() {
           _questions = validQuestions;
           _isLoading = false;
+          _retryAttempts = 0; // Reset retry counter on success
           if (_questions.isNotEmpty) {
             _startTimer();
-          } else {
-            print("No hay preguntas válidas para mostrar.");
           }
         });
       }
     } catch (e, stacktrace) {
-      print("Error al cargar preguntas: $e");
+      print("Error loading questions: $e");
       print(stacktrace);
-      if (mounted) {
+
+      if (_retryAttempts < maxRetries && mounted) {
+        _retryAttempts++;
+        print("Retrying... Attempt $_retryAttempts of $maxRetries");
+
+        // Show retry message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Reintentando cargar preguntas... (Intento $_retryAttempts)',
+            ),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+
+        // Wait a bit before retrying
+        await Future.delayed(const Duration(seconds: 2));
+        await _loadQuestions(); // Recursive retry
+      } else if (mounted) {
         setState(() {
           _isLoading = false;
         });
+
+        // Show error message and retry button
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text('Error al cargar preguntas'),
+              content: const Text('¿Deseas intentar nuevamente?'),
+              actions: <Widget>[
+                TextButton(
+                  child: const Text('Reintentar'),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    setState(() {
+                      _isLoading = true;
+                      _retryAttempts = 0;
+                    });
+                    _loadQuestions();
+                  },
+                ),
+                TextButton(
+                  child: const Text('Cancelar'),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pop(); // Return to previous screen
+                  },
+                ),
+              ],
+            );
+          },
+        );
       }
     }
+  }
+
+  bool _isValidQuestion(Map<String, dynamic> question) {
+    if (question is! Map<String, dynamic> ||
+        !question.containsKey("type") ||
+        !question.containsKey("question") ||
+        question["question"] is! String ||
+        question["question"].isEmpty) {
+      return false;
+    }
+
+    if (question["type"] == "comprehension") {
+      return question.containsKey("text") &&
+          question.containsKey("options") &&
+          question["options"] is List &&
+          question["options"].length >= 3 &&
+          question.containsKey("correctAnswer");
+    }
+
+    return question.containsKey("correctAnswer") &&
+        question["correctAnswer"] != null;
+  }
+
+  Future<void> _playWarningSound() async {
+    await _audioPlayer.play(AssetSource('sounds/warning.wav'));
+  }
+
+  Future<void> _stopWarningSound() async {
+    await _audioPlayer.stop();
   }
 
   void _startTimer() {
     _timer?.cancel();
-
-    // Establecer el tiempo inicial según el tipo de pregunta
     _timeLeft =
-        _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 30;
+        _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 60;
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         _timer?.cancel();
+        _stopWarningSound();
         return;
       }
       if (_timeLeft > 0) {
-        setState(() => _timeLeft--);
+        setState(() {
+          _timeLeft--;
+          if (_timeLeft == 10) {
+            _playWarningSound();
+          }
+        });
       } else {
-        _nextQuestion(false); // Si el tiempo se acaba, se considera incorrecta
+        _stopWarningSound();
+        _nextQuestion(false);
       }
     });
   }
 
-  void _nextQuestion(bool correct) {
+  void _nextQuestion(bool correct, [String? selectedAnswer]) {
+    _stopWarningSound();
+    Map<String, dynamic> currentQuestion = _questions[_currentQuestionIndex];
+
     if (correct) {
       _score += 10;
     } else {
+      // Ensure we capture the selected answer
       _incorrectAnswers.add({
-        'question': _questions[_currentQuestionIndex]['question'],
+        'question': currentQuestion['question'],
         'selectedAnswer':
-            _questions[_currentQuestionIndex]['type'] == "writing"
-                ? _writingController.text
-                : _questions[_currentQuestionIndex]['selectedAnswer'],
-        'correctAnswer': _questions[_currentQuestionIndex]['correctAnswer'],
-        'explanation': _questions[_currentQuestionIndex]['explanation'],
+            selectedAnswer ?? 'null', // Use provided answer or default
+        'correctAnswer': currentQuestion['correctAnswer'],
+        'explanation': currentQuestion['explanation'] ?? '',
       });
     }
+
     if (_currentQuestionIndex < _questions.length - 1) {
       setState(() {
         _currentQuestionIndex++;
-        _writingController.clear(); // Limpiar el campo de escritura
-        _startTimer(); // Reiniciar el temporizador con el tiempo adecuado
+        _writingController.clear();
+        _startTimer();
       });
     } else {
       _endQuiz();
@@ -205,6 +274,7 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   void dispose() {
     _timer?.cancel();
     _writingController.dispose();
+    _audioPlayer.dispose(); // Add this line
     super.dispose();
   }
 
@@ -256,51 +326,125 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF022B3A), Color(0xFF063B54)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFF022B3A),
+              const Color(0xFF063B54).withOpacity(0.95),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
+              // Progress and Timer Section
+              Container(
+                margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.1),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
                 child: Column(
                   children: [
-                    LinearProgressIndicator(
-                      value: (_currentQuestionIndex + 1) / _questions.length,
-                      backgroundColor: Colors.grey[700],
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color.fromARGB(255, 245, 146, 16),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: (_currentQuestionIndex + 1) / _questions.length,
+                        backgroundColor: Colors.white.withOpacity(0.1),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Color(0xFFE0A307),
+                        ),
+                        minHeight: 8,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          "Pregunta ${_currentQuestionIndex + 1}/${_questions.length}",
-                          style: const TextStyle(
-                            color: Color.fromARGB(115, 255, 255, 255),
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.quiz_outlined,
+                                color: Colors.white70,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                "${_currentQuestionIndex + 1}/${_questions.length}",
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          "⏳ $_timeLeft s",
-                          style: TextStyle(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
                             color:
                                 _timeLeft <= 10
-                                    ? Colors.redAccent
-                                    : Colors.greenAccent,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                                    ? Colors.red.withOpacity(0.15)
+                                    : Colors.green.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  _timeLeft <= 10
+                                      ? Colors.red.withOpacity(0.3)
+                                      : Colors.green.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.timer_outlined,
+                                color:
+                                    _timeLeft <= 10
+                                        ? Colors.redAccent
+                                        : Colors.greenAccent,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                "$_timeLeft s",
+                                style: TextStyle(
+                                  color:
+                                      _timeLeft <= 10
+                                          ? Colors.redAccent
+                                          : Colors.greenAccent,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -308,174 +452,114 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 50),
+
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     children: [
-                      Card(
-                        color: Colors.white.withOpacity(0.1),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                      // Question Card
+                      Container(
+                        margin: const EdgeInsets.only(top: 20),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.1),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.2),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
                         ),
-                        elevation: 5,
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(20),
                           child: Text(
                             currentQuestion["question"],
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 20,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
+                              height: 1.4,
                             ),
                             textAlign: TextAlign.center,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
 
-                      // Manejo de preguntas de tipo "comprehension"
-                      if (currentQuestion["type"] == "comprehension")
-                        Column(
-                          children: [
-                            Text(
-                              currentQuestion["text"],
-                              style: TextStyle(
+                      if (currentQuestion["type"] == "comprehension") ...[
+                        const SizedBox(height: 20),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.1),
+                              width: 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.2),
+                                blurRadius: 10,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(
+                              currentQuestion["text"] ?? "",
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
+                                height: 1.6,
+                                letterSpacing: 0.3,
                               ),
                             ),
-                            SizedBox(height: 20),
-                            ...(currentQuestion["questions"] as List<dynamic>)
-                                .map((q) {
-                                  return Column(
-                                    children: [
-                                      Text(
-                                        q["question"],
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                        ),
-                                      ),
-                                      SizedBox(height: 10),
-                                      ...(q["options"] as List<dynamic>).map((
-                                        option,
-                                      ) {
-                                        return ElevatedButton(
-                                          onPressed: () {
-                                            bool isCorrect =
-                                                option == q["correctAnswer"];
-                                            _nextQuestion(isCorrect);
-                                          },
-                                          child: Text(option.toString()),
-                                        );
-                                      }).toList(),
-                                    ],
-                                  );
-                                })
-                                .toList(),
-                          ],
-                        ),
-
-                      // Manejo de preguntas de tipo "writing"
-                      if (currentQuestion["type"] == "writing")
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: TextField(
-                            controller: _writingController,
-                            maxLines: 5,
-                            decoration: InputDecoration(
-                              hintText: "Escribe la corrección aquí...",
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withOpacity(0.1),
-                            ),
-                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
-
-                      // Manejo de preguntas de tipo "selection"
-                      if (currentQuestion["type"] == "selection" &&
-                          currentQuestion["options"] is List)
-                        Column(
-                          children:
-                              (currentQuestion["options"] as List<dynamic>)
-                                  .map(
-                                    (option) => Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8.0,
-                                      ),
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          bool isCorrect =
-                                              option ==
-                                              currentQuestion["correctAnswer"];
-                                          _nextQuestion(isCorrect);
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color.fromARGB(
-                                            255,
-                                            245,
-                                            146,
-                                            16,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 14,
-                                            horizontal: 30,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          option.toString(),
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                        ),
+                      ],
 
                       const SizedBox(height: 24),
 
-                      // Botón para enviar respuestas de tipo "writing"
-                      if (currentQuestion["type"] == "writing")
-                        ElevatedButton(
-                          onPressed: () {
-                            bool isCorrect =
-                                _writingController.text.trim() ==
-                                currentQuestion["correctAnswer"];
-                            _nextQuestion(isCorrect);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(
-                              255,
-                              245,
-                              146,
-                              16,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                              horizontal: 30,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                      // Options
+                      if (currentQuestion["options"] is List)
+                        ...((currentQuestion["options"] as List).map(
+                          (option) => Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: ElevatedButton(
+                              onPressed: () {
+                                bool isCorrect =
+                                    option == currentQuestion["correctAnswer"];
+                                _nextQuestion(isCorrect, option.toString());
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFE0A307),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                  horizontal: 24,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                elevation: 4,
+                              ),
+                              child: Text(
+                                option.toString(),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
-                          child: const Text(
-                            "Enviar",
-                            style: TextStyle(fontSize: 18, color: Colors.white),
-                          ),
-                        ),
+                        )).toList(),
                     ],
                   ),
                 ),
