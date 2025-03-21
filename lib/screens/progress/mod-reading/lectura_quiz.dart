@@ -82,6 +82,13 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         }
       }
 
+      // Add validation for exactly 15 questions
+      if (validQuestions.length != 15) {
+        throw Exception(
+          "Invalid number of questions. Expected 15, got ${validQuestions.length}",
+        );
+      }
+
       if (validQuestions.isEmpty) {
         throw Exception("No valid questions found");
       }
@@ -221,8 +228,7 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
       // Ensure we capture the selected answer
       _incorrectAnswers.add({
         'question': currentQuestion['question'],
-        'selectedAnswer':
-            selectedAnswer ?? 'null', // Use provided answer or default
+        'selectedAnswer': selectedAnswer ?? 'Sin respuesta (Tiempo agotado)',
         'correctAnswer': currentQuestion['correctAnswer'],
         'explanation': currentQuestion['explanation'] ?? '',
       });
@@ -245,6 +251,8 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     if (user == null) return;
 
     double finalScore = (_score / (_questions.length * 10)) * 100;
+    bool passed = finalScore >= 70;
+    int currentStars = _calculateStars(finalScore);
 
     String? action = await Navigator.push(
       context,
@@ -263,11 +271,64 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         _score = 0;
         _currentQuestionIndex = 0;
         _isLoading = true;
+        _incorrectAnswers.clear();
       });
       _loadQuestions();
     } else {
-      Navigator.pop(context, finalScore);
+      try {
+        // Get current progress data
+        DocumentSnapshot<Map<String, dynamic>> userDoc =
+            await FirebaseFirestore.instance
+                .collection('test_results')
+                .doc(user.uid)
+                .get();
+
+        // Get previous stars and score
+        int previousStars = 0;
+        double previousScore = 0.0;
+
+        if (userDoc.exists && userDoc.data() != null) {
+          Map<String, dynamic>? readingProgress =
+              userDoc.data()!['reading_progress']?['level_${widget.level}'];
+          if (readingProgress != null) {
+            previousStars = readingProgress['stars'] ?? 0;
+            previousScore = readingProgress['score']?.toDouble() ?? 0.0;
+          }
+        }
+
+        // Only update if current score is better or if we got more stars
+        if (finalScore > previousScore || currentStars > previousStars) {
+          // Keep the highest number of stars
+          int starsToSave =
+              currentStars > previousStars ? currentStars : previousStars;
+
+          await FirebaseFirestore.instance
+              .collection('test_results')
+              .doc(user.uid)
+              .set({
+                'reading_progress': {
+                  'level_${widget.level}': {
+                    'completed': true,
+                    'score':
+                        finalScore > previousScore ? finalScore : previousScore,
+                    'stars': starsToSave,
+                    'timestamp': FieldValue.serverTimestamp(),
+                  },
+                },
+              }, SetOptions(merge: true));
+        }
+      } catch (e) {
+        print('Error updating progress: $e');
+      }
+      Navigator.pop(context, passed ? finalScore : null);
     }
+  }
+
+  int _calculateStars(double score) {
+    if (score >= 95) return 3; // Three stars for 95% or higher
+    if (score >= 80) return 2; // Two stars for 85% or higher
+    if (score >= 70) return 1; // One star for 70% or higher
+    return 0; // No stars if below 70%
   }
 
   @override
@@ -280,8 +341,138 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const LoadingAnimationScreen();
+    if (_isLoading || _questions.isEmpty) {
+      return Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF022B3A),
+                const Color(0xFF063B54).withOpacity(0.95),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: const Center(child: LoadingAnimationScreen()),
+        ),
+      );
+    }
+
+    // Validate index before accessing questions
+    if (_currentQuestionIndex >= _questions.length) {
+      setState(() {
+        _currentQuestionIndex = 0;
+      });
+      return Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF022B3A),
+                const Color(0xFF063B54).withOpacity(0.95),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.1),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 15,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: Colors.red.withOpacity(0.3),
+                        width: 1,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.error_outline,
+                      color: Colors.redAccent,
+                      size: 40,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    "Error al cargar las preguntas",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Por favor, intenta cargar las preguntas nuevamente",
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: 16,
+                      height: 1.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 32),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _isLoading = true;
+                      });
+                      _loadQuestions();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE0A307),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      elevation: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(Icons.refresh, size: 20),
+                        SizedBox(width: 8),
+                        Text(
+                          "Reintentar",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
     }
 
     final currentQuestion = _questions[_currentQuestionIndex];

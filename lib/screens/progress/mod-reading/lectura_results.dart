@@ -252,7 +252,7 @@ class ResultadoLecturaScreen extends StatelessWidget {
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                            "Tu respuesta: ${question["selectedAnswer"]}",
+                                            "Tu respuesta: ${question["selectedAnswer"] == 'null' ? 'Sin respuesta (Tiempo agotado)' : question["selectedAnswer"]}",
                                             style: TextStyle(
                                               color: Colors.red.withOpacity(
                                                 0.8,
