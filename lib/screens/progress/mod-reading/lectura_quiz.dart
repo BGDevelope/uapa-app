@@ -79,13 +79,15 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
       for (var question in jsonData["questions"]) {
         if (_isValidQuestion(question)) {
           validQuestions.add(question);
+          // Stop adding questions once we reach 15
+          if (validQuestions.length == 15) break;
         }
       }
 
       // Add validation for exactly 15 questions
-      if (validQuestions.length != 15) {
+      if (validQuestions.length < 15) {
         throw Exception(
-          "Invalid number of questions. Expected 15, got ${validQuestions.length}",
+          "Insufficient valid questions. Expected 15, got ${validQuestions.length}",
         );
       }
 
