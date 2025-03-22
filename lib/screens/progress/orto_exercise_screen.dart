@@ -204,27 +204,38 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF022B3A), Color(0xFF063B54)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+              colors: [
+                const Color(0xFF022B3A),
+                const Color(0xFF063B54).withOpacity(0.95),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
           ),
         ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, size: 28, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+        leading: Container(
+          margin: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
-        title: Text(
+        title: const Text(
           'Ejercicios de Ortografía',
           style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
         ),
@@ -233,145 +244,191 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF063B54), Color.fromARGB(255, 3, 62, 73)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFF022B3A),
+              const Color(0xFF063B54).withOpacity(0.95),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            // 🔵 Indicador de progreso
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(
-                  0.05,
-                ), // 🔹 Menos opacidad para un efecto más limpio
-                borderRadius: BorderRadius.circular(12), // 🔹 Bordes más suaves
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.trending_up,
-                        color: Colors.amberAccent,
-                        size: 28,
-                      ), // 🔹 Icono sutil
-                      const SizedBox(width: 10),
-                      Text(
-                        'Progreso: ${(_exerciseCompletion.where((e) => e).length)} niveles',
-                        style: const TextStyle(
-                          fontSize: 18, // 🔹 Reducido para menos carga visual
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white70, // 🔹 Color más sutil
-                        ),
-                      ),
-                    ],
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Progress Section
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.1),
+                    width: 1,
                   ),
-                  SizedBox(
-                    width:
-                        120, // 🔹 Ajustar el tamaño para un diseño más limpio
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        8,
-                      ), // 🔹 Bordes más suaves
-                      child: LinearProgressIndicator(
-                        value:
-                            _exerciseCompletion.where((e) => e).length / 100.0,
-                        backgroundColor: Colors.white24,
-                        valueColor: AlwaysStoppedAnimation(
-                          Colors.amberAccent.withOpacity(
-                            0.9,
-                          ), // 🔹 Color más vibrante
-                        ),
-                        minHeight: 8, // 🔹 Barra de progreso más delgada
-                      ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
                     ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 20),
-            Expanded(
-              child: GridView.builder(
-                controller: _scrollController,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 5, // 🔹 Cambia de 5 a 4 para mayor espacio
-                  childAspectRatio: 1, // 🔹 Mantiene la proporción cuadrada
-                  crossAxisSpacing: 10, // 🔹 Ajusta el espaciado entre niveles
-                  mainAxisSpacing: 18, // 🔹 Espacio vertical entre filas
+                  ],
                 ),
-                itemCount: 100,
-                itemBuilder: (context, index) {
-                  bool completed = _exerciseCompletion[index];
-                  bool unlocked = _isUnlocked[index];
-
-                  return GestureDetector(
-                    onTap: () => _startExercise(index),
-                    child: Stack(
-                      alignment:
-                          Alignment.center, // 🔹 Centrar el contenido del nivel
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color:
-                                completed
-                                    ? const Color.fromARGB(66, 41, 251, 149)
-                                    : unlocked
-                                    ? (index == _nextLevel
-                                        ? Colors.white
-                                        : const Color.fromARGB(
-                                          255,
-                                          255,
-                                          255,
-                                          255,
-                                        ).withOpacity(0.9))
-                                    : Colors.grey.withOpacity(0.5),
-                            border: Border.all(
-                              color:
-                                  completed
-                                      ? Colors.transparent
-                                      : unlocked
-                                      ? Colors.black26
-                                      : Colors.grey,
-                              width: 2,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '${index + 1}',
-                              style: TextStyle(
-                                fontSize: 22, // 🔹 Ajustar el tamaño del número
-                                fontWeight: FontWeight.bold,
-                                color:
-                                    completed
-                                        ? Colors.white
-                                        : unlocked
-                                        ? Colors.black87
-                                        : Colors.grey,
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE0A307).withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.trending_up,
+                                color: Color(0xFFE0A307),
+                                size: 24,
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 12),
+                            const Text(
+                              'Tu Progreso',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
-                        // 🔹 Posicionar las estrellas en la parte inferior
-                        Positioned(
-                          bottom:
-                              7, // 🔹 Coloca las estrellas en la parte inferior
-                          child: _getStarsForLevel(index + 1),
+                        Text(
+                          '${(_exerciseCompletion.where((e) => e).length / 100 * 100).toInt()}%',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFE0A307),
+                          ),
                         ),
                       ],
                     ),
-                  );
-                },
+                    const SizedBox(height: 20),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: _exerciseCompletion.where((e) => e).length / 100.0,
+                        backgroundColor: Colors.white.withOpacity(0.1),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Color(0xFFE0A307),
+                        ),
+                        minHeight: 8,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '${_exerciseCompletion.where((e) => e).length} de 100 niveles completados',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+
+              // Levels Grid
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GridView.builder(
+                    controller: _scrollController,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 5,
+                      childAspectRatio: 0.88,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 20,
+                    ),
+                    itemCount: 100,
+                    itemBuilder: (context, index) {
+                      bool completed = _exerciseCompletion[index];
+                      bool unlocked = _isUnlocked[index];
+                      int stars = _levelStars[index + 1] ?? 0;
+
+                      return GestureDetector(
+                        onTap: unlocked ? () => _startExercise(index) : null,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: completed
+                                ? const Color(0xFF2ECC71).withOpacity(0.15)
+                                : unlocked
+                                    ? Colors.white.withOpacity(0.08)
+                                    : Colors.white.withOpacity(0.03),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: completed
+                                  ? const Color(0xFF2ECC71).withOpacity(0.3)
+                                  : unlocked
+                                      ? Colors.white.withOpacity(0.1)
+                                      : Colors.white.withOpacity(0.05),
+                              width: 1,
+                            ),
+                            boxShadow: unlocked
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.1),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '${index + 1}',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: completed
+                                      ? const Color(0xFF2ECC71)
+                                      : unlocked
+                                          ? Colors.white
+                                          : Colors.white.withOpacity(0.3),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: List.generate(
+                                  3,
+                                  (starIndex) => Icon(
+                                    Icons.star,
+                                    size: 16,
+                                    color: starIndex < stars
+                                        ? const Color(0xFFE0A307)
+                                        : Colors.white.withOpacity(0.1),
+                                  ),
+                                ),
+                              ),
+                              if (!unlocked)
+                                const Icon(
+                                  Icons.lock,
+                                  size: 16,
+                                  color: Colors.white38,
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
