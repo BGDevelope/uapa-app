@@ -311,4 +311,89 @@ class AuthService {
       return "Error al cambiar la contraseña: ${e.toString()}";
     }
   }
+
+  /// Verificar si el usuario puede realizar un nuevo desafío
+  Future<bool> canUserTakeChallenge() async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return false;
+
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+
+      if (!userDoc.exists) return true;
+
+      Map<String, dynamic>? userData = userDoc.data();
+      String? lastChallengeDate = userData?['lastChallengeDate'];
+
+      if (lastChallengeDate == null) return true;
+
+      DateTime lastChallenge = DateTime.parse(lastChallengeDate);
+      DateTime now = DateTime.now();
+
+      Duration difference = now.difference(lastChallenge);
+      return difference.inHours >= 24;
+    } catch (e) {
+      print("Error verificando disponibilidad del desafío: $e");
+      return false;
+    }
+  }
+
+  /// Registrar la finalización de un desafío
+  Future<void> recordChallengeCompletion({
+    required int score,
+    required int totalQuestions,
+  }) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return;
+
+      await _db.collection("users").doc(user.uid).update({
+        'lastChallengeDate': DateTime.now().toIso8601String(),
+        'lastChallengeScore': score,
+        'totalChallengesCompleted': FieldValue.increment(1),
+      });
+
+      // Registrar en historial de desafíos
+      await _db
+          .collection("users")
+          .doc(user.uid)
+          .collection("challengeHistory")
+          .add({
+            'date': DateTime.now().toIso8601String(),
+            'score': score,
+            'totalQuestions': totalQuestions,
+          });
+    } catch (e) {
+      print("Error registrando completación del desafío: $e");
+    }
+  }
+
+  /// Obtener tiempo restante para próximo desafío
+  Future<Duration?> getTimeUntilNextChallenge() async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return null;
+
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+
+      if (!userDoc.exists) return Duration.zero;
+
+      Map<String, dynamic>? userData = userDoc.data();
+      String? lastChallengeDate = userData?['lastChallengeDate'];
+
+      if (lastChallengeDate == null) return Duration.zero;
+
+      DateTime lastChallenge = DateTime.parse(lastChallengeDate);
+      DateTime nextAvailable = lastChallenge.add(const Duration(hours: 24));
+      DateTime now = DateTime.now();
+
+      if (now.isAfter(nextAvailable)) return Duration.zero;
+      return nextAvailable.difference(now);
+    } catch (e) {
+      print("Error obteniendo tiempo restante: $e");
+      return null;
+    }
+  }
 }
