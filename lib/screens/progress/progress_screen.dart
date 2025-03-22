@@ -40,18 +40,32 @@ class _ProgressScreenState extends State<ProgressScreen> {
               .get();
 
       if (userProgress.exists) {
-        setState(() {
-          ortografiaLevel = userProgress.data()?['level'] ?? "No evaluado";
-          lecturaLevel = _mapTestLevel(ortografiaLevel);
-          ortografiaProgress =
-              (userProgress.data()?['ortografia_progress'] ?? 0.0).toDouble();
-          lecturaProgress =
-              (userProgress.data()?['lectura_progress'] ?? 0.0).toDouble();
-        });
-
-        print(
-          "📌 ortografia_progress cargado: $ortografiaProgress",
-        ); // ✅ Verifica que se carga
+        Map<String, dynamic>? data = userProgress.data();
+        // Calculate reading progress based on completed levels
+        if (data != null && data.containsKey('reading_progress')) {
+          Map<String, dynamic> readingProgress = Map<String, dynamic>.from(
+            data['reading_progress'],
+          );
+          int completedLevels =
+              readingProgress.values
+                  .where((level) => level['completed'] == true)
+                  .length;
+          setState(() {
+            lecturaProgress = completedLevels / 100.0; // Total levels is 100
+            ortografiaLevel = data['level'] ?? "No evaluado";
+            lecturaLevel = _mapTestLevel(ortografiaLevel);
+            ortografiaProgress =
+                (data['ortografia_progress'] ?? 0.0).toDouble();
+          });
+        } else {
+          setState(() {
+            lecturaProgress = 0.0;
+            ortografiaLevel = data?['level'] ?? "No evaluado";
+            lecturaLevel = _mapTestLevel(ortografiaLevel);
+            ortografiaProgress =
+                (data?['ortografia_progress'] ?? 0.0).toDouble();
+          });
+        }
       }
     }
     setState(() => isLoading = false);
