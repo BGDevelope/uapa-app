@@ -213,22 +213,32 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     }
   }
 
+  String? _selectedAnswer;
+
   void _answerQuestion(String selectedAnswer) {
-    _stopWarningSound();
-    _userAnswers.add(selectedAnswer);
+    setState(() {
+      _selectedAnswer = selectedAnswer;
+    });
 
-    if (_questions[_currentQuestionIndex]["correctAnswer"] == selectedAnswer) {
-      _score += 1;
-    }
+    Future.delayed(const Duration(milliseconds: 500), () {
+      _stopWarningSound();
+      _userAnswers.add(selectedAnswer);
 
-    if (_currentQuestionIndex < _questions.length - 1) {
-      setState(() {
-        _currentQuestionIndex++;
-        _startTimer();
-      });
-    } else {
-      _showResults();
-    }
+      if (_questions[_currentQuestionIndex]["correctAnswer"] ==
+          selectedAnswer) {
+        _score += 1;
+      }
+
+      if (_currentQuestionIndex < _questions.length - 1) {
+        setState(() {
+          _currentQuestionIndex++;
+          _selectedAnswer = null;
+          _startTimer();
+        });
+      } else {
+        _showResults();
+      }
+    });
   }
 
   void _showResults() async {
@@ -426,14 +436,16 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: _timeLeft <= 10
-                                ? Colors.red.withOpacity(0.15)
-                                : Colors.green.withOpacity(0.15),
+                            color:
+                                _timeLeft <= 10
+                                    ? Colors.red.withOpacity(0.15)
+                                    : Colors.green.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: _timeLeft <= 10
-                                  ? Colors.red.withOpacity(0.3)
-                                  : Colors.green.withOpacity(0.3),
+                              color:
+                                  _timeLeft <= 10
+                                      ? Colors.red.withOpacity(0.3)
+                                      : Colors.green.withOpacity(0.3),
                               width: 1,
                             ),
                           ),
@@ -441,18 +453,20 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                             children: [
                               Icon(
                                 Icons.timer_outlined,
-                                color: _timeLeft <= 10
-                                    ? Colors.redAccent
-                                    : Colors.greenAccent,
+                                color:
+                                    _timeLeft <= 10
+                                        ? Colors.redAccent
+                                        : Colors.greenAccent,
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 "$_timeLeft s",
                                 style: TextStyle(
-                                  color: _timeLeft <= 10
-                                      ? Colors.redAccent
-                                      : Colors.greenAccent,
+                                  color:
+                                      _timeLeft <= 10
+                                          ? Colors.redAccent
+                                          : Colors.greenAccent,
                                   fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -465,7 +479,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                   ],
                 ),
               ),
-              
+
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -512,7 +526,10 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                           child: ElevatedButton(
                             onPressed: () => _answerQuestion(option),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE0A307),
+                              backgroundColor:
+                                  _selectedAnswer == option
+                                      ? const Color(0xFF2ECC71)
+                                      : const Color(0xFFE0A307),
                               padding: const EdgeInsets.symmetric(
                                 vertical: 16,
                                 horizontal: 24,
@@ -520,15 +537,33 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(15),
                               ),
-                              elevation: 4,
+                              elevation: _selectedAnswer == option ? 0 : 4,
                             ),
-                            child: Text(
-                              option,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    option,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: Colors.white,
+                                      fontWeight:
+                                          _selectedAnswer == option
+                                              ? FontWeight.bold
+                                              : FontWeight.w600,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                if (_selectedAnswer == option) ...[
+                                  const SizedBox(width: 12),
+                                  const Icon(
+                                    Icons.check_circle,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         );

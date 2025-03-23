@@ -213,37 +213,41 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
 
   void _startTimer() {
     _timer?.cancel();
-    _timeLeft =
-        _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 60;
+    _timeLeft = _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 60;
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
-        _timer?.cancel();
+        timer.cancel();
         _stopWarningSound();
         return;
       }
-      if (_timeLeft > 0) {
-        setState(() {
+      
+      setState(() {
+        if (_timeLeft > 0) {
           _timeLeft--;
           if (_timeLeft == 10) {
             _playWarningSound();
           }
-        });
-      } else {
-        _stopWarningSound();
-        _nextQuestion(false);
-      }
+        } else {
+          _stopWarningSound();
+          timer.cancel();
+          _nextQuestion(false);
+        }
+      });
     });
   }
 
   void _nextQuestion(bool correct, [String? selectedAnswer]) {
+    if (!mounted) return;
+    
     _stopWarningSound();
+    _timer?.cancel();
+    
     Map<String, dynamic> currentQuestion = _questions[_currentQuestionIndex];
 
     if (correct) {
       _score += 10;
     } else {
-      // Ensure we capture the selected answer
       _incorrectAnswers.add({
         'question': currentQuestion['question'],
         'selectedAnswer': selectedAnswer ?? 'Sin respuesta (Tiempo agotado)',
@@ -253,11 +257,13 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
     }
 
     if (_currentQuestionIndex < _questions.length - 1) {
-      setState(() {
-        _currentQuestionIndex++;
-        _writingController.clear();
-        _startTimer();
-      });
+      if (mounted) {
+        setState(() {
+          _currentQuestionIndex++;
+          _writingController.clear();
+          _startTimer();
+        });
+      }
     } else {
       _endQuiz();
     }
@@ -754,17 +760,16 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                 setState(() {
                                   _selectedAnswer = option.toString();
                                 });
-                                // Add a small delay to show the selection before moving to next question
                                 Future.delayed(const Duration(milliseconds: 500), () {
                                   bool isCorrect = option == currentQuestion["correctAnswer"];
                                   _nextQuestion(isCorrect, option.toString());
-                                  _selectedAnswer = null; // Reset selection for next question
+                                  _selectedAnswer = null;
                                 });
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _selectedAnswer == option.toString()
-                                    ? const Color(0xFF2ECC71) // Selected color
-                                    : const Color(0xFFE0A307), // Default color
+                                    ? const Color(0xFF2ECC71)
+                                    : const Color(0xFFE0A307),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 16,
                                   horizontal: 24,
@@ -775,7 +780,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                 elevation: _selectedAnswer == option.toString() ? 0 : 4,
                               ),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Text(
@@ -787,13 +791,17 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                             ? FontWeight.bold
                                             : FontWeight.w600,
                                       ),
+                                      textAlign: TextAlign.center,
                                     ),
                                   ),
-                                  if (_selectedAnswer == option.toString())
+                                  if (_selectedAnswer == option.toString()) ...[
+                                    const SizedBox(width: 12),
                                     const Icon(
                                       Icons.check_circle,
                                       color: Colors.white,
+                                      size: 24,
                                     ),
+                                  ],
                                 ],
                               ),
                             ),

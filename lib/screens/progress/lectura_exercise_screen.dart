@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/progress/mod-reading/lectura_quiz.dart';
 
 class LecturaExerciseScreen extends StatefulWidget {
@@ -108,7 +109,13 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
           ),
           child: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+                (route) => false,
+              );
+            },
           ),
         ),
         title: Text(

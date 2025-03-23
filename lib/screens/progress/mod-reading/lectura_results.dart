@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
 
 class ResultadoLecturaScreen extends StatelessWidget {
   final int level;
@@ -26,20 +27,27 @@ class ResultadoLecturaScreen extends StatelessWidget {
     if (user == null) return;
 
     int stars = _calculateStars();
+    bool passed = stars > 0;
 
     DocumentReference userRef = FirebaseFirestore.instance
         .collection('test_results')
         .doc(user.uid);
 
     await userRef.set({
-      "stars_lectura": {level.toString(): stars},
-      "completed_levels_lectura":
-          stars > 0
-              ? FieldValue.arrayUnion([level.toString()])
-              : FieldValue.arrayRemove([
-                level.toString(),
-              ]), // No marca completado si no pasa
-      "lectura_progress": level / 100.0,
+      'reading_progress': {
+        'level_$level': {
+          'completed': passed,
+          'stars': stars,
+          'score': score,
+          'timestamp': FieldValue.serverTimestamp(),
+        },
+        // If passed, unlock next level
+        if (passed && level < 100)
+          'level_${level + 1}': {
+            'unlocked': true,
+            'timestamp': FieldValue.serverTimestamp(),
+          },
+      },
     }, SetOptions(merge: true));
   }
 
@@ -300,53 +308,108 @@ class ResultadoLecturaScreen extends StatelessWidget {
 
               Padding(
                 padding: EdgeInsets.all(screenSize.width * 0.05),
-                child: Container(
-                  width: double.infinity,
-                  height: screenSize.height * 0.06,
-                  decoration: BoxDecoration(
-                    boxShadow: [
-                      BoxShadow(
-                        color: (passed
-                                ? const Color(0xFFE0A307)
-                                : Colors.redAccent)
-                            .withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
+                child: Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: screenSize.height * 0.06,
+                      decoration: BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: (passed
+                                    ? const Color(0xFFE0A307)
+                                    : Colors.redAccent)
+                                .withOpacity(0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      await _saveProgress();
-                      if (passed) {
-                        Navigator.pop(context);
-                      } else {
-                        Navigator.pop(context, "retry");
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          passed ? const Color(0xFFE0A307) : Colors.redAccent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(width: screenSize.width * 0.02),
-                        Text(
-                          passed ? "Volver a los niveles" : "Reintentar",
-                          style: TextStyle(
-                            fontSize: screenSize.width * 0.045,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                            color: Colors.white,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await _saveProgress();
+                          if (passed) {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (context) => const LecturaExerciseScreen(
+                                      initialProgress: 0.0,
+                                    ),
+                              ),
+                              (route) => false,
+                            );
+                          } else {
+                            Navigator.pop(context, "retry");
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor:
+                              passed
+                                  ? const Color(0xFFE0A307)
+                                  : Colors.redAccent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
                           ),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              passed ? "Volver a los niveles" : "Reintentar",
+                              style: TextStyle(
+                                fontSize: screenSize.width * 0.045,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    if (!passed) ...[
+                      SizedBox(height: screenSize.height * 0.02),
+                      Container(
+                        width: double.infinity,
+                        height: screenSize.height * 0.06,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (context) => const LecturaExerciseScreen(
+                                      initialProgress: 0.0,
+                                    ),
+                              ),
+                              (route) => false,
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white.withOpacity(0.1),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                "Ver todos los niveles",
+                                style: TextStyle(
+                                  fontSize: screenSize.width * 0.045,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
