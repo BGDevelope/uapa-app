@@ -63,47 +63,61 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         excludedQuestions,
       );
 
-      if (response.isEmpty ||
-          (!response.trim().startsWith("{") &&
-              !response.trim().startsWith("["))) {
-        throw Exception("Invalid API response");
+      // Clean and validate response
+      response = response.trim();
+      print("Raw API response: $response");
+      // Remove any markdown code block indicators
+      if (response.startsWith("```json")) {
+        response =
+            response.replaceAll("```json", "").replaceAll("```", "").trim();
       }
 
-      Map<String, dynamic> jsonData = jsonDecode(response);
-      if (!jsonData.containsKey("questions") ||
-          jsonData["questions"] is! List) {
-        throw Exception("Invalid questions format");
+      // Validate JSON format
+      if (response.isEmpty) {
+        throw Exception("Empty API response");
       }
 
-      List<Map<String, dynamic>> validQuestions = [];
-      for (var question in jsonData["questions"]) {
-        if (_isValidQuestion(question)) {
-          validQuestions.add(question);
-          // Stop adding questions once we reach 15
-          if (validQuestions.length == 15) break;
+      try {
+        Map<String, dynamic> jsonData = jsonDecode(response);
+        if (!jsonData.containsKey("questions") ||
+            jsonData["questions"] is! List) {
+          throw Exception("Invalid questions format");
         }
-      }
 
-      // Add validation for exactly 15 questions
-      if (validQuestions.length < 15) {
-        throw Exception(
-          "Insufficient valid questions. Expected 15, got ${validQuestions.length}",
-        );
-      }
-
-      if (validQuestions.isEmpty) {
-        throw Exception("No valid questions found");
-      }
-
-      if (mounted) {
-        setState(() {
-          _questions = validQuestions;
-          _isLoading = false;
-          _retryAttempts = 0; // Reset retry counter on success
-          if (_questions.isNotEmpty) {
-            _startTimer();
+        List<Map<String, dynamic>> validQuestions = [];
+        for (var question in jsonData["questions"]) {
+          if (_isValidQuestion(question)) {
+            validQuestions.add(question);
+            // Stop adding questions once we reach 15
+            if (validQuestions.length == 15) break;
           }
-        });
+        }
+
+        // Add validation for exactly 15 questions
+        if (validQuestions.length < 15) {
+          throw Exception(
+            "Insufficient valid questions. Expected 15, got ${validQuestions.length}",
+          );
+        }
+
+        if (validQuestions.isEmpty) {
+          throw Exception("No valid questions found");
+        }
+
+        if (mounted) {
+          setState(() {
+            _questions = validQuestions;
+            _isLoading = false;
+            _retryAttempts = 0; // Reset retry counter on success
+            if (_questions.isNotEmpty) {
+              _startTimer();
+            }
+          });
+        }
+      } catch (e) {
+        print("JSON Parse Error: $e");
+        print("Problematic Response: $response");
+        throw Exception("Failed to parse API response");
       }
     } catch (e, stacktrace) {
       print("Error loading questions: $e");
@@ -188,7 +202,7 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
   }
 
   Future<void> _playWarningSound() async {
-    await _audioPlayer.play(AssetSource('sounds/warning.wav'));
+    await _audioPlayer.play(AssetSource('sounds/times.mp3'));
   }
 
   Future<void> _stopWarningSound() async {
@@ -278,7 +292,6 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
       _loadQuestions();
     } else {
       try {
-        // Get current progress data
         DocumentSnapshot<Map<String, dynamic>> userDoc =
             await FirebaseFirestore.instance
                 .collection('test_results')
@@ -300,24 +313,33 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
 
         // Only update if current score is better or if we got more stars
         if (finalScore > previousScore || currentStars > previousStars) {
-          // Keep the highest number of stars
           int starsToSave =
               currentStars > previousStars ? currentStars : previousStars;
+
+          Map<String, dynamic> updateData = {
+            'reading_progress': {
+              'level_${widget.level}': {
+                'completed': passed, // Only mark as completed if passed
+                'score':
+                    finalScore > previousScore ? finalScore : previousScore,
+                'stars': starsToSave,
+                'timestamp': FieldValue.serverTimestamp(),
+              },
+            },
+          };
+
+          // If passed, unlock next level
+          if (passed) {
+            updateData['reading_progress']['level_${widget.level + 1}'] = {
+              'unlocked': true,
+              'timestamp': FieldValue.serverTimestamp(),
+            };
+          }
 
           await FirebaseFirestore.instance
               .collection('test_results')
               .doc(user.uid)
-              .set({
-                'reading_progress': {
-                  'level_${widget.level}': {
-                    'completed': true,
-                    'score':
-                        finalScore > previousScore ? finalScore : previousScore,
-                    'stars': starsToSave,
-                    'timestamp': FieldValue.serverTimestamp(),
-                  },
-                },
-              }, SetOptions(merge: true));
+              .set(updateData, SetOptions(merge: true));
         }
       } catch (e) {
         print('Error updating progress: $e');
