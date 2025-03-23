@@ -14,15 +14,13 @@ class ResultadoLecturaScreen extends StatelessWidget {
     required this.incorrectAnswers,
   }) : super(key: key);
 
-  /// 🔹 Determina cuántas estrellas recibe el usuario
   int _calculateStars() {
-    if (score >= 95) return 3; // ⭐⭐⭐
-    if (score >= 80) return 2; // ⭐⭐
-    if (score >= 70) return 1; // ⭐
-    return 0; // No aprobado
+    if (score >= 95) return 3;
+    if (score >= 80) return 2;
+    if (score >= 70) return 1;
+    return 0;
   }
 
-  /// 🔹 Guarda el progreso en Firebase
   Future<void> _saveProgress() async {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -49,43 +47,64 @@ class ResultadoLecturaScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     int stars = _calculateStars();
     bool passed = stars > 0;
+    final Size screenSize = MediaQuery.of(context).size;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: const Text(
-          "Resultados del Nivel",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        centerTitle: true,
-      ),
       body: Container(
+        width: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
             colors: [
               const Color(0xFF022B3A),
               const Color(0xFF063B54).withOpacity(0.95),
             ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
+              Padding(
+                padding: EdgeInsets.all(screenSize.width * 0.05),
+                child: Column(
+                  children: [
+                    Text(
+                      passed ? "¡Felicidades! 🎉" : "¡Inténtalo de nuevo! 💪",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: screenSize.width * 0.07,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    SizedBox(height: screenSize.height * 0.01),
+                    Text(
+                      passed
+                          ? "Has completado el nivel exitosamente"
+                          : "¡No te rindas, sigue intentando!",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: screenSize.width * 0.04,
+                        color: Colors.white.withOpacity(0.7),
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
               Container(
-                margin: const EdgeInsets.all(20),
-                padding: const EdgeInsets.all(24),
+                margin: EdgeInsets.all(screenSize.width * 0.04),
+                padding: EdgeInsets.all(screenSize.width * 0.06),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: Colors.white.withOpacity(0.1)),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.1),
+                    width: 1,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.2),
@@ -96,81 +115,61 @@ class ResultadoLecturaScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    Text(
-                      passed ? "¡Felicidades! 🎉" : "¡Inténtalo de nuevo! 💪",
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      passed
-                          ? "Has completado el nivel exitosamente"
-                          : "Estás cerca de lograrlo",
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.white.withOpacity(0.7),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
                     Stack(
                       alignment: Alignment.center,
                       children: [
                         Container(
-                          width: 140,
-                          height: 140,
+                          width: screenSize.width * 0.3,
+                          height: screenSize.width * 0.3,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [
-                                passed ? Colors.green : Colors.red,
+                            color:
                                 passed
-                                    ? const Color.fromARGB(255, 13, 173, 96)
-                                    : Colors.redAccent,
-                              ],
+                                    ? const Color(0xFF2ECC71).withOpacity(0.1)
+                                    : Colors.redAccent.withOpacity(0.1),
+                            border: Border.all(
+                              color:
+                                  passed
+                                      ? const Color(0xFF2ECC71).withOpacity(0.3)
+                                      : Colors.redAccent.withOpacity(0.3),
+                              width: 2,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (passed ? Colors.green : Colors.red)
-                                    .withOpacity(0.3),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                              ),
-                            ],
                           ),
                         ),
-                        Column(
-                          children: [
-                            Text(
-                              "${score.toStringAsFixed(0)}%",
-                              style: const TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            Text(
-                              "Nivel $level",
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.white.withOpacity(0.9),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          "${score.toStringAsFixed(0)}%",
+                          style: TextStyle(
+                            fontSize: screenSize.width * 0.08,
+                            fontWeight: FontWeight.bold,
+                            color:
+                                passed
+                                    ? const Color(0xFF2ECC71)
+                                    : Colors.redAccent,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: screenSize.height * 0.02),
+                    Text(
+                      "Nivel $level",
+                      style: TextStyle(
+                        fontSize: screenSize.width * 0.05,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    SizedBox(height: screenSize.height * 0.02),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(3, (index) {
                         return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          margin: EdgeInsets.symmetric(
+                            horizontal: screenSize.width * 0.02,
+                          ),
                           child: Icon(
                             Icons.star_rounded,
-                            size: 45,
+                            size: screenSize.width * 0.12,
                             color:
                                 index < stars
                                     ? const Color(0xFFE0A307)
@@ -186,114 +185,109 @@ class ResultadoLecturaScreen extends StatelessWidget {
               if (passed && incorrectAnswers.isNotEmpty)
                 Expanded(
                   child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(25),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    margin: EdgeInsets.symmetric(
+                      horizontal: screenSize.width * 0.04,
                     ),
                     child: Column(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.info_outline,
-                                color: Colors.white.withOpacity(0.7),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                "Respuestas incorrectas",
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
+                        Text(
+                          "Repasa tus errores",
+                          style: TextStyle(
+                            fontSize: screenSize.width * 0.045,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withOpacity(0.9),
+                            letterSpacing: 0.5,
                           ),
                         ),
+                        SizedBox(height: screenSize.height * 0.02),
                         Expanded(
                           child: ListView.builder(
-                            padding: const EdgeInsets.all(16),
                             itemCount: incorrectAnswers.length,
+                            padding: EdgeInsets.symmetric(
+                              vertical: screenSize.height * 0.01,
+                            ),
                             itemBuilder: (context, index) {
                               final question = incorrectAnswers[index];
                               return Container(
-                                margin: const EdgeInsets.only(bottom: 16),
-                                padding: const EdgeInsets.all(16),
+                                margin: EdgeInsets.only(
+                                  bottom: screenSize.height * 0.015,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.05),
+                                  color: Colors.white.withOpacity(0.08),
                                   borderRadius: BorderRadius.circular(15),
                                   border: Border.all(
                                     color: Colors.white.withOpacity(0.1),
+                                    width: 1,
                                   ),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      question["question"],
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
+                                child: Padding(
+                                  padding: EdgeInsets.all(
+                                    screenSize.width * 0.04,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        question["question"],
+                                        style: TextStyle(
+                                          fontSize: screenSize.width * 0.04,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.close,
-                                          color: Colors.red.withOpacity(0.8),
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            "Tu respuesta: ${question["selectedAnswer"] == 'null' ? 'Sin respuesta (Tiempo agotado)' : question["selectedAnswer"]}",
-                                            style: TextStyle(
-                                              color: Colors.red.withOpacity(
-                                                0.8,
+                                      SizedBox(
+                                        height: screenSize.height * 0.01,
+                                      ),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.close,
+                                            color: Colors.redAccent,
+                                            size: screenSize.width * 0.04,
+                                          ),
+                                          SizedBox(
+                                            width: screenSize.width * 0.02,
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              "Tu respuesta: ${question["selectedAnswer"] == 'null' ? 'Sin respuesta (Tiempo agotado)' : question["selectedAnswer"]}",
+                                              style: TextStyle(
+                                                color: Colors.redAccent,
+                                                fontSize:
+                                                    screenSize.width * 0.035,
                                               ),
-                                              fontSize: 14,
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.check_circle_outline,
-                                          color: const Color.fromARGB(
-                                            255,
-                                            14,
-                                            221,
-                                            21,
-                                          ).withOpacity(0.8),
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            "Correcta: ${question["correctAnswer"]}",
-                                            style: TextStyle(
-                                              color: const Color.fromARGB(
-                                                255,
-                                                14,
-                                                221,
-                                                21,
-                                              ).withOpacity(0.8),
-                                              fontSize: 14,
+                                        ],
+                                      ),
+                                      SizedBox(
+                                        height: screenSize.height * 0.005,
+                                      ),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle,
+                                            color: const Color(0xFF2ECC71),
+                                            size: screenSize.width * 0.04,
+                                          ),
+                                          SizedBox(
+                                            width: screenSize.width * 0.02,
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              "Correcta: ${question["correctAnswer"]}",
+                                              style: TextStyle(
+                                                color: const Color(0xFF2ECC71),
+                                                fontSize:
+                                                    screenSize.width * 0.035,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
@@ -305,47 +299,53 @@ class ResultadoLecturaScreen extends StatelessWidget {
                 ),
 
               Padding(
-                padding: const EdgeInsets.all(20),
-                child: ElevatedButton(
-                  onPressed: () async {
-                    await _saveProgress();
-                    if (passed) {
-                      Navigator.pop(context);
-                    } else {
-                      Navigator.pop(context, "retry");
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        passed
-                            ? const Color(0xFFE0A307)
-                            : Colors.red.withOpacity(0.8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 40,
-                      vertical: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    elevation: 4,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        passed ? Icons.arrow_back : Icons.refresh,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        passed ? "Volver a los niveles" : "Reintentar",
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
+                padding: EdgeInsets.all(screenSize.width * 0.05),
+                child: Container(
+                  width: double.infinity,
+                  height: screenSize.height * 0.06,
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: (passed
+                                ? const Color(0xFFE0A307)
+                                : Colors.redAccent)
+                            .withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
                       ),
                     ],
+                  ),
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      await _saveProgress();
+                      if (passed) {
+                        Navigator.pop(context);
+                      } else {
+                        Navigator.pop(context, "retry");
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          passed ? const Color(0xFFE0A307) : Colors.redAccent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(width: screenSize.width * 0.02),
+                        Text(
+                          passed ? "Volver a los niveles" : "Reintentar",
+                          style: TextStyle(
+                            fontSize: screenSize.width * 0.045,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

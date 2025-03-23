@@ -315,41 +315,53 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
   }
 
   Widget _buildInitialState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(30),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: Image.asset('assets/images/dictionary.png', width: 200),
-          ),
-          const SizedBox(height: 30),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.1),
-                width: 1,
+    final Size screenSize = MediaQuery.of(context).size;
+    
+    return SingleChildScrollView(
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(screenSize.width * 0.05),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Image.asset(
+                'assets/images/dictionary.png',
+                width: screenSize.width * 0.4,
+                fit: BoxFit.contain,
               ),
             ),
-            child: const Text(
-              "¿Tienes alguna duda? Busca el significado de una palabra aquí.",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.white,
-                height: 1.5,
-                letterSpacing: 0.3,
+            SizedBox(height: screenSize.height * 0.03),
+            Container(
+              width: screenSize.width * 0.8,
+              padding: EdgeInsets.symmetric(
+                horizontal: screenSize.width * 0.06,
+                vertical: screenSize.height * 0.02,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.1),
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                "¿Tienes alguna duda? Busca el significado de una palabra aquí.",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: screenSize.width * 0.04,
+                  color: Colors.white,
+                  height: 1.5,
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

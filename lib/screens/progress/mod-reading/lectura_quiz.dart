@@ -18,6 +18,8 @@ class LecturaQuizScreen extends StatefulWidget {
 }
 
 class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
+  // Add this new state variable at the top with other state variables
+  String? _selectedAnswer;
   List<Map<String, dynamic>> _questions = [];
   int _currentQuestionIndex = 0;
   int _score = 0;
@@ -749,12 +751,20 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                             margin: const EdgeInsets.only(bottom: 12),
                             child: ElevatedButton(
                               onPressed: () {
-                                bool isCorrect =
-                                    option == currentQuestion["correctAnswer"];
-                                _nextQuestion(isCorrect, option.toString());
+                                setState(() {
+                                  _selectedAnswer = option.toString();
+                                });
+                                // Add a small delay to show the selection before moving to next question
+                                Future.delayed(const Duration(milliseconds: 500), () {
+                                  bool isCorrect = option == currentQuestion["correctAnswer"];
+                                  _nextQuestion(isCorrect, option.toString());
+                                  _selectedAnswer = null; // Reset selection for next question
+                                });
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE0A307),
+                                backgroundColor: _selectedAnswer == option.toString()
+                                    ? const Color(0xFF2ECC71) // Selected color
+                                    : const Color(0xFFE0A307), // Default color
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 16,
                                   horizontal: 24,
@@ -762,15 +772,29 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                elevation: 4,
+                                elevation: _selectedAnswer == option.toString() ? 0 : 4,
                               ),
-                              child: Text(
-                                option.toString(),
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      option.toString(),
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: Colors.white,
+                                        fontWeight: _selectedAnswer == option.toString()
+                                            ? FontWeight.bold
+                                            : FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_selectedAnswer == option.toString())
+                                    const Icon(
+                                      Icons.check_circle,
+                                      color: Colors.white,
+                                    ),
+                                ],
                               ),
                             ),
                           ),

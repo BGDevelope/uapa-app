@@ -18,7 +18,7 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
   late List<bool> _isUnlocked;
   late Map<int, int> _levelStars;
   late ScrollController _scrollController;
-  int _nextLevel = 0; // Para seguir la lógica de desbloqueo visual
+  int _nextLevel = 0;
   double lecturaProgress = 0.0;
 
   @override
@@ -28,11 +28,10 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
     _levelStars = {};
     _exerciseCompletion = List<bool>.filled(100, false);
     _isUnlocked = List<bool>.filled(100, false);
-    _isUnlocked[0] = true; // El primer nivel siempre desbloqueado
+    _isUnlocked[0] = true;
     _loadUserProgress();
   }
 
-  /// 🔹 Carga el progreso del usuario desde Firebase
   Future<void> _loadUserProgress() async {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -46,7 +45,6 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
     if (userProgress.exists) {
       Map<String, dynamic>? data = userProgress.data();
       if (data != null) {
-        // Load reading progress for each level
         if (data.containsKey('reading_progress')) {
           Map<String, dynamic> readingProgress = Map<String, dynamic>.from(
             data['reading_progress'],
@@ -56,15 +54,10 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
             if (key.startsWith('level_')) {
               int level = int.tryParse(key.substring(6)) ?? 0;
               if (level > 0 && level <= 100) {
-                // Mark level as completed
                 _exerciseCompletion[level - 1] = value['completed'] ?? false;
-
-                // Set stars for the level
                 if (value['stars'] != null) {
                   _levelStars[level] = value['stars'];
                 }
-
-                // Unlock next level if completed
                 if (value['completed'] == true && level < 100) {
                   _isUnlocked[level] = true;
                 }
@@ -73,7 +66,6 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
           });
         }
 
-        // Calculate total progress
         int completedLevels = _exerciseCompletion.where((e) => e).length;
         setState(() {
           lecturaProgress = completedLevels / 100.0;
@@ -83,11 +75,14 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
     setState(() {});
   }
 
-  /// 🔹 Actualiza el progreso del usuario en Firebase
-
-  /// 🔹 Construcción de la interfaz con el diseño integrado
   @override
   Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 360;
+    final double gridPadding = screenSize.width * 0.04;
+    final double fontSize = screenSize.width * 0.04;
+    final int crossAxisCount = isSmallScreen ? 4 : 5;
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -106,7 +101,7 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
           ),
         ),
         leading: Container(
-          margin: const EdgeInsets.all(8),
+          margin: EdgeInsets.all(screenSize.width * 0.02),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
@@ -116,10 +111,10 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Ejercicios de Lectura',
           style: TextStyle(
-            fontSize: 24,
+            fontSize: screenSize.width * 0.06,
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
@@ -140,10 +135,14 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Progress Section
               Container(
-                margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                padding: const EdgeInsets.all(20),
+                margin: EdgeInsets.fromLTRB(
+                  gridPadding,
+                  screenSize.height * 0.02,
+                  gridPadding,
+                  screenSize.height * 0.03,
+                ),
+                padding: EdgeInsets.all(screenSize.width * 0.05),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(20),
@@ -167,22 +166,22 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: EdgeInsets.all(screenSize.width * 0.025),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE0A307).withOpacity(0.2),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.trending_up,
-                                color: Color(0xFFE0A307),
-                                size: 24,
+                                color: const Color(0xFFE0A307),
+                                size: screenSize.width * 0.06,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            const Text(
+                            SizedBox(width: screenSize.width * 0.03),
+                            Text(
                               'Tu Progreso',
                               style: TextStyle(
-                                fontSize: 20,
+                                fontSize: fontSize * 1.2,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
                               ),
@@ -191,15 +190,15 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
                         ),
                         Text(
                           '${(_exerciseCompletion.where((e) => e).length / 100 * 100).toInt()}%',
-                          style: const TextStyle(
-                            fontSize: 20,
+                          style: TextStyle(
+                            fontSize: fontSize * 1.2,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFE0A307),
+                            color: const Color(0xFFE0A307),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenSize.height * 0.02),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
@@ -209,34 +208,31 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFFE0A307),
                         ),
-                        minHeight: 8,
+                        minHeight: screenSize.height * 0.01,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: screenSize.height * 0.02),
                     Text(
                       '${_exerciseCompletion.where((e) => e).length} de 100 niveles completados',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: fontSize,
                         color: Colors.white.withOpacity(0.7),
                       ),
                     ),
                   ],
                 ),
               ),
-
-              // Levels Grid
               Expanded(
                 child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  margin: EdgeInsets.symmetric(horizontal: gridPadding),
                   child: GridView.builder(
                     controller: _scrollController,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 5,
-                          childAspectRatio: 0.88,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 20,
-                        ),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      childAspectRatio: isSmallScreen ? 0.85 : 0.88,
+                      crossAxisSpacing: screenSize.width * 0.03,
+                      mainAxisSpacing: screenSize.height * 0.02,
+                    ),
                     itemCount: 100,
                     itemBuilder: (context, index) {
                       bool completed = _exerciseCompletion[index];
@@ -259,6 +255,10 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
                                 }
                                 : null,
                         child: Container(
+                          padding: EdgeInsets.symmetric(
+                            vertical: screenSize.height * 0.01,
+                            horizontal: screenSize.width * 0.02,
+                          ),
                           decoration: BoxDecoration(
                             color:
                                 completed
@@ -287,44 +287,51 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
                                     ]
                                     : null,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '${index + 1}',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      completed
-                                          ? const Color(0xFF2ECC71)
-                                          : unlocked
-                                          ? Colors.white
-                                          : Colors.white.withOpacity(0.3),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(
-                                  3,
-                                  (starIndex) => Icon(
-                                    Icons.star,
-                                    size: 16,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${index + 1}',
+                                  style: TextStyle(
+                                    fontSize: screenSize.width * 0.045,
+                                    fontWeight: FontWeight.bold,
                                     color:
-                                        starIndex < stars
-                                            ? const Color(0xFFE0A307)
-                                            : Colors.white.withOpacity(0.1),
+                                        completed
+                                            ? const Color(0xFF2ECC71)
+                                            : unlocked
+                                            ? Colors.white
+                                            : Colors.white.withOpacity(0.3),
                                   ),
                                 ),
-                              ),
-                              if (!unlocked)
-                                const Icon(
-                                  Icons.lock,
-                                  size: 16,
-                                  color: Colors.white38,
+                                SizedBox(height: screenSize.height * 0.005),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: List.generate(
+                                    3,
+                                    (starIndex) => Icon(
+                                      Icons.star,
+                                      size: screenSize.width * 0.035,
+                                      color:
+                                          starIndex < stars
+                                              ? const Color(0xFFE0A307)
+                                              : Colors.white.withOpacity(0.1),
+                                    ),
+                                  ),
                                 ),
-                            ],
+                                if (!unlocked) ...[
+                                  SizedBox(height: screenSize.height * 0.005),
+                                  Icon(
+                                    Icons.lock,
+                                    size: screenSize.width * 0.035,
+                                    color: Colors.white38,
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       );

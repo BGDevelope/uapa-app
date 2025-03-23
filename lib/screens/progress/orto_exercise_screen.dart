@@ -203,6 +203,12 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
   /// 🔹 Construcción de la interfaz
   @override
   Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isSmallScreen = screenSize.width < 360;
+    final double gridPadding = screenSize.width * 0.04;
+    final double fontSize = screenSize.width * 0.04;
+    final int crossAxisCount = isSmallScreen ? 4 : 5;
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -221,7 +227,7 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
           ),
         ),
         leading: Container(
-          margin: const EdgeInsets.all(8),
+          margin: EdgeInsets.all(screenSize.width * 0.02),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
@@ -231,10 +237,10 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Ejercicios de Ortografía',
           style: TextStyle(
-            fontSize: 24,
+            fontSize: screenSize.width * 0.06,
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
@@ -255,10 +261,14 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Progress Section
               Container(
-                margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                padding: const EdgeInsets.all(20),
+                margin: EdgeInsets.fromLTRB(
+                  gridPadding,
+                  screenSize.height * 0.02,
+                  gridPadding,
+                  screenSize.height * 0.03,
+                ),
+                padding: EdgeInsets.all(screenSize.width * 0.05),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(20),
@@ -282,22 +292,22 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: EdgeInsets.all(screenSize.width * 0.025),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE0A307).withOpacity(0.2),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.trending_up,
-                                color: Color(0xFFE0A307),
-                                size: 24,
+                                color: const Color(0xFFE0A307),
+                                size: screenSize.width * 0.06,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            const Text(
+                            SizedBox(width: screenSize.width * 0.03),
+                            Text(
                               'Tu Progreso',
                               style: TextStyle(
-                                fontSize: 20,
+                                fontSize: fontSize * 1.2,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
                               ),
@@ -306,15 +316,15 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                         ),
                         Text(
                           '${(_exerciseCompletion.where((e) => e).length / 100 * 100).toInt()}%',
-                          style: const TextStyle(
-                            fontSize: 20,
+                          style: TextStyle(
+                            fontSize: fontSize * 1.2,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFE0A307),
+                            color: const Color(0xFFE0A307),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: screenSize.height * 0.02),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
@@ -323,32 +333,30 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFFE0A307),
                         ),
-                        minHeight: 8,
+                        minHeight: screenSize.height * 0.01,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: screenSize.height * 0.02),
                     Text(
                       '${_exerciseCompletion.where((e) => e).length} de 100 niveles completados',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: fontSize,
                         color: Colors.white.withOpacity(0.7),
                       ),
                     ),
                   ],
                 ),
               ),
-
-              // Levels Grid
               Expanded(
                 child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  margin: EdgeInsets.symmetric(horizontal: gridPadding),
                   child: GridView.builder(
                     controller: _scrollController,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 5,
-                      childAspectRatio: 0.88,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 20,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      childAspectRatio: isSmallScreen ? 0.85 : 0.88,
+                      crossAxisSpacing: screenSize.width * 0.03,
+                      mainAxisSpacing: screenSize.height * 0.02,
                     ),
                     itemCount: 100,
                     itemBuilder: (context, index) {
@@ -359,6 +367,10 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                       return GestureDetector(
                         onTap: unlocked ? () => _startExercise(index) : null,
                         child: Container(
+                          padding: EdgeInsets.symmetric(
+                            vertical: screenSize.height * 0.01,
+                            horizontal: screenSize.width * 0.02,
+                          ),
                           decoration: BoxDecoration(
                             color: completed
                                 ? const Color(0xFF2ECC71).withOpacity(0.15)
@@ -384,42 +396,49 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                                   ]
                                 : null,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '${index + 1}',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: completed
-                                      ? const Color(0xFF2ECC71)
-                                      : unlocked
-                                          ? Colors.white
-                                          : Colors.white.withOpacity(0.3),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(
-                                  3,
-                                  (starIndex) => Icon(
-                                    Icons.star,
-                                    size: 16,
-                                    color: starIndex < stars
-                                        ? const Color(0xFFE0A307)
-                                        : Colors.white.withOpacity(0.1),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${index + 1}',
+                                  style: TextStyle(
+                                    fontSize: screenSize.width * 0.045,
+                                    fontWeight: FontWeight.bold,
+                                    color: completed
+                                        ? const Color(0xFF2ECC71)
+                                        : unlocked
+                                            ? Colors.white
+                                            : Colors.white.withOpacity(0.3),
                                   ),
                                 ),
-                              ),
-                              if (!unlocked)
-                                const Icon(
-                                  Icons.lock,
-                                  size: 16,
-                                  color: Colors.white38,
+                                SizedBox(height: screenSize.height * 0.005),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: List.generate(
+                                    3,
+                                    (starIndex) => Icon(
+                                      Icons.star,
+                                      size: screenSize.width * 0.035,
+                                      color: starIndex < stars
+                                          ? const Color(0xFFE0A307)
+                                          : Colors.white.withOpacity(0.1),
+                                    ),
+                                  ),
                                 ),
-                            ],
+                                if (!unlocked) ...[
+                                  SizedBox(height: screenSize.height * 0.005),
+                                  Icon(
+                                    Icons.lock,
+                                    size: screenSize.width * 0.035,
+                                    color: Colors.white38,
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       );

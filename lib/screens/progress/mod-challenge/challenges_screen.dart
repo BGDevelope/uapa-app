@@ -340,21 +340,11 @@ class _DesafioAppState extends State<DesafiosApp> {
 
   Widget _buildLoadingState() {
     if (!_canTakeChallenge && _timeUntilNext != null) {
-      return Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              const Color(0xFF082F49),
-              const Color(0xFF0E3A5B).withOpacity(0.95),
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Center(
+      return Center(
+        child: SingleChildScrollView(
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 30),
-            padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 30),
+            padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 25),
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.05),
               borderRadius: BorderRadius.circular(25),
@@ -369,6 +359,7 @@ class _DesafioAppState extends State<DesafiosApp> {
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -382,7 +373,7 @@ class _DesafioAppState extends State<DesafiosApp> {
                     size: 40,
                   ),
                 ),
-                const SizedBox(height: 25),
+                const SizedBox(height: 20),
                 const Text(
                   "Desafío no disponible",
                   style: TextStyle(

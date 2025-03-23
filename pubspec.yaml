@@ -63,10 +63,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
-    - assets/sounds/correct.mp3
-    - assets/sounds/incorrect.mp3
-    - assets/sounds/warning.mp3
-    - assets/sounds/warning.wav
+    - assets/sounds/
     - assets/animations/
     # - images/a_dot_ham.jpeg
 
