@@ -54,20 +54,36 @@ class AuthService {
     required String password,
   }) async {
     try {
-      UserCredential userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
+      // Attempt sign in directly
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
         password: password,
       );
 
-      // Verificar si el usuario ha confirmado su correo
-      if (!userCredential.user!.emailVerified) {
-        // await _auth.signOut();
+      if (!credential.user!.emailVerified) {
+        await _auth.signOut();
         return "Debes verificar tu correo antes de iniciar sesión.";
       }
 
-      return null; // Éxito
+      return null;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'user-not-found':
+          return "No existe una cuenta con este correo electrónico.";
+        case 'invalid-credential':
+        case 'wrong-password':
+          return "La contraseña ingresada no es correcta.";
+        case 'invalid-email':
+          return "El formato del correo electrónico no es válido.";
+        case 'user-disabled':
+          return "Esta cuenta ha sido deshabilitada.";
+        case 'too-many-requests':
+          return "Demasiados intentos fallidos. Por favor, intenta más tarde.";
+        default:
+          return "Error al iniciar sesión: ${e.message}";
+      }
     } catch (e) {
-      return e.toString(); // Retornar error si ocurre
+      return "Error inesperado al iniciar sesión.";
     }
   }
 

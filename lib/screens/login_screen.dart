@@ -49,10 +49,11 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (error == null) {
+      // Inicio de sesión exitoso
       User? user = _authService.getCurrentUser();
       if (user != null) {
         if (!user.emailVerified) {
-          _showEmailVerificationDialog(); // 🛠 Muestra el diálogo si el correo no está verificado
+          _showEmailVerificationDialog();
         } else {
           bool hasCompletedTest = await _authService.hasUserCompletedTest(
             user.uid,
@@ -65,14 +66,19 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
     } else {
-      // 🔹 Si el error es de verificación de correo, mostrar el diálogo
-      if (error == "Debes verificar tu correo antes de iniciar sesión.") {
-        _showEmailVerificationDialog();
-      } else {
-        setState(() {
+      // Mostrar el error en la interfaz de usuario
+      setState(() {
+        if (error.contains("correo electrónico")) {
+          _emailError = error;
+          _passwordError = '';
+        } else if (error.contains("contraseña")) {
           _passwordError = error;
-        });
-      }
+          _emailError = '';
+        } else {
+          _passwordError =
+              error; // Mostrar el error en la contraseña por defecto
+        }
+      });
     }
   }
 
@@ -178,7 +184,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           errorText:
-                              _emailError.isNotEmpty ? _emailError : null,
+                              _emailError.isNotEmpty
+                                  ? _emailError
+                                  : null, // Mostrar error de correo
                         ),
                         keyboardType: TextInputType.emailAddress,
                       ),
@@ -205,9 +213,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           errorText:
-                              _passwordError.isNotEmpty ? _passwordError : null,
+                              _passwordError.isNotEmpty
+                                  ? _passwordError
+                                  : null, // Mostrar error de contraseña
                         ),
                       ),
+
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
