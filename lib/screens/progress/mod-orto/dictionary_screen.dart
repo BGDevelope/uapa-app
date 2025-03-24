@@ -69,8 +69,6 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
 
     setState(() {
       searchWord = jsonDecode(result);
-
-      // Verifica que 'examples' sea una lista antes de asignarla
       examples = (searchWord['examples'] is List) ? searchWord['examples'] : [];
 
       isLoading = false;
@@ -316,7 +314,7 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
 
   Widget _buildInitialState() {
     final Size screenSize = MediaQuery.of(context).size;
-    
+
     return SingleChildScrollView(
       child: Center(
         child: Column(

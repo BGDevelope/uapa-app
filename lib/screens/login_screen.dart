@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  /// **Método para validar los campos antes de iniciar sesión**
+  // Método para validar los campos antes de iniciar sesión
   bool _validateFields() {
     setState(() {
       _emailError =
@@ -35,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return _emailError.isEmpty && _passwordError.isEmpty;
   }
 
-  /// **Método para iniciar sesión con Firebase y redirigir según estado**
+  // Método para iniciar sesión con Firebase y redirigir según estado
   void _login() async {
     if (!_validateFields()) return;
 
@@ -49,7 +49,6 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (error == null) {
-      // Inicio de sesión exitoso
       User? user = _authService.getCurrentUser();
       if (user != null) {
         if (!user.emailVerified) {
@@ -75,16 +74,13 @@ class _LoginScreenState extends State<LoginScreen> {
           _passwordError = error;
           _emailError = '';
         } else {
-          _passwordError =
-              error; // Mostrar el error en la contraseña por defecto
+          _passwordError = error;
         }
       });
     }
   }
 
-  /// **Mostrar diálogo para reenviar correo de verificación**
   void _showEmailVerificationDialog() {
-    // Guarda el context actual del widget, que sabemos que está montado.
     final parentContext = context;
 
     showDialog(
@@ -184,9 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           errorText:
-                              _emailError.isNotEmpty
-                                  ? _emailError
-                                  : null, // Mostrar error de correo
+                              _emailError.isNotEmpty ? _emailError : null,
                         ),
                         keyboardType: TextInputType.emailAddress,
                       ),
@@ -213,9 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           errorText:
-                              _passwordError.isNotEmpty
-                                  ? _passwordError
-                                  : null, // Mostrar error de contraseña
+                              _passwordError.isNotEmpty ? _passwordError : null,
                         ),
                       ),
 

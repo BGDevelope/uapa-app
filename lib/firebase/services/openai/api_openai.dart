@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future assistentIA(
   String command,
   String argument,
   List<String> excludedQuestions,
 ) async {
-  const apiKey =
-      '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';
+  final apiKey = dotenv.env['OPENAI_API_KEY'] ?? '';
+  if (apiKey.isEmpty) {
+    throw Exception('OpenAI API key not found in environment variables');
+  }
   const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
   final Map<String, dynamic> body = {

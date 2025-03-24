@@ -93,8 +93,9 @@ class _DesafioAppState extends State<DesafiosApp> {
   void getChallenges() async {
     String result = await assistentIA('/challenge', 'argument', []);
 
-    if (!mounted)
-      return; // Verifica si el widget sigue en el árbol antes de llamar a setState
+    if (!mounted) {
+      return;
+    }
 
     setState(() {
       try {
@@ -119,7 +120,6 @@ class _DesafioAppState extends State<DesafiosApp> {
     });
   }
 
-  // Modify answerQuestion to record completion
   void answerQuestion(String answer) {
     selectedAnswers.add(answer);
 
@@ -135,7 +135,6 @@ class _DesafioAppState extends State<DesafiosApp> {
         headersData = data[counter]['descripcion']?.split(':') ?? [];
       });
     } else {
-      // Record challenge completion before showing results
       _authService.recordChallengeCompletion(
         score: correctAnswers,
         totalQuestions: totalPreguntas,

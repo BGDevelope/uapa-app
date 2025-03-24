@@ -82,7 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
 
       if (error == null) {
-        _showVerificationSnackbar(); // Mostrar mensaje de verificación
+        _showVerificationSnackbar();
       } else {
         setState(() {
           _emailError = error;

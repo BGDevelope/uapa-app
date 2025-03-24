@@ -39,8 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  bool _isPickingImage =
-      false; // Add this at the class level with other variables
+  bool _isPickingImage = false;
   Future<void> _pickImage() async {
     if (_isPickingImage) return;
 
@@ -130,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           desc: 'Perfil actualizado correctamente',
           btnOkColor: Colors.green,
           btnOkOnPress: () {
-            _loadUserData(); // Reload user data
+            _loadUserData();
             Navigator.pushReplacementNamed(context, '/home');
           },
         ).show();
@@ -158,7 +157,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String currentPassword = _currentPasswordController.text.trim();
     String newPassword = _newPasswordController.text.trim();
 
-    // Validate empty fields
     if (currentPassword.isEmpty || newPassword.isEmpty) {
       AwesomeDialog(
         context: context,
@@ -172,7 +170,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    // Validate new password length
     if (newPassword.length < 6) {
       AwesomeDialog(
         context: context,
@@ -273,7 +270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     children: [
                       Container(
-                        height: size.height * 0.30, // Reduced from 0.35 to 0.30
+                        height: size.height * 0.30,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [Color(0xFFE0A307), Color(0xFFFFC107)],
@@ -296,7 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           alignment: Alignment.center,
                           children: [
                             Positioned(
-                              bottom: 20, // Reduced from 30 to 20
+                              bottom: 20,
                               child: Column(
                                 children: [
                                   Container(
@@ -521,11 +518,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(
-                icon,
-                size: 20,
-                color: Colors.white,
-              ), // Added color: Colors.white
+              Icon(icon, size: 20, color: Colors.white),
               const SizedBox(width: 8),
             ],
             Text(
@@ -533,7 +526,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.white, // Added color: Colors.white
+                color: Colors.white,
               ),
             ),
           ],
