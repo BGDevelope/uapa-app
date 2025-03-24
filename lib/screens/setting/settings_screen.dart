@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:uapa_app/firebase/services/auth_service.dart';
-import 'package:flutter_custom_clippers/flutter_custom_clippers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
@@ -39,64 +39,127 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  bool _isPickingImage =
+      false; // Add this at the class level with other variables
   Future<void> _pickImage() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      setState(() {
-        _profileImage = image;
-      });
+    if (_isPickingImage) return;
+
+    setState(() => _isPickingImage = true);
+
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 70,
+      );
+
+      if (image != null && mounted) {
+        final file = File(image.path);
+        final sizeInBytes = await file.length();
+        final sizeInMb = sizeInBytes / (1024 * 1024);
+
+        if (sizeInMb > 2) {
+          throw Exception(
+            'La imagen es demasiado grande. Máximo 2MB permitido.',
+          );
+        }
+
+        setState(() => _profileImage = image);
+      }
+    } on supabase.StorageException catch (e) {
+      if (mounted) {
+        AwesomeDialog(
+          context: context,
+          dialogType: DialogType.error,
+          title: 'Error de Supabase',
+          desc: 'No se pudo subir la imagen: ${e.message}',
+        ).show();
+      }
+    } catch (e) {
+      if (mounted) {
+        AwesomeDialog(
+          context: context,
+          dialogType: DialogType.error,
+          title: 'Error',
+          desc: e.toString(),
+        ).show();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingImage = false);
+      }
     }
   }
 
   Future<void> _updateUserData() async {
     setState(() => _isLoading = true);
 
-    String name = _nameController.text.trim();
-    if (name.isEmpty) {
-      setState(() => _isLoading = false);
-      AwesomeDialog(
-        context: context,
-        dialogType: DialogType.error,
-        animType: AnimType.bottomSlide,
-        title: 'Error',
-        desc: 'El nombre no puede estar vacío',
-        btnOkColor: Colors.red,
-        btnOkOnPress: () {},
-      ).show();
-      return;
+    try {
+      String name = _nameController.text.trim();
+      if (name.isEmpty) {
+        throw Exception('El nombre no puede estar vacío');
+      }
+
+      String? imageUrl = _profileImageUrl;
+      if (_profileImage != null) {
+        File imageFile = File(_profileImage!.path);
+        imageUrl = await _authService.uploadProfileImage(imageFile);
+
+        if (imageUrl == null) {
+          throw Exception(
+            'No se pudo subir la imagen. Por favor, intenta con otra imagen o más tarde.',
+          );
+        }
+
+        setState(() {
+          _profileImageUrl = imageUrl;
+          _profileImage = null;
+        });
+      }
+
+      await _authService.updateUserProfile(name: name, imageUrl: imageUrl);
+
+      if (mounted) {
+        AwesomeDialog(
+          context: context,
+          dialogType: DialogType.success,
+          animType: AnimType.bottomSlide,
+          title: 'Éxito',
+          desc: 'Perfil actualizado correctamente',
+          btnOkColor: Colors.green,
+          btnOkOnPress: () {
+            _loadUserData(); // Reload user data
+            Navigator.pushReplacementNamed(context, '/home');
+          },
+        ).show();
+      }
+    } catch (e) {
+      if (mounted) {
+        AwesomeDialog(
+          context: context,
+          dialogType: DialogType.error,
+          animType: AnimType.bottomSlide,
+          title: 'Error',
+          desc: e.toString(),
+          btnOkColor: Colors.red,
+          btnOkOnPress: () {},
+        ).show();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
-
-    String? imageUrl = _profileImageUrl;
-    if (_profileImage != null) {
-      File imageFile = File(_profileImage!.path);
-      imageUrl = await _authService.uploadProfileImage(imageFile);
-    }
-
-    await _authService.updateUserProfile(name: name, imageUrl: imageUrl);
-    setState(() => _isLoading = false);
-
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.success,
-      animType: AnimType.bottomSlide,
-      title: 'Éxito',
-      desc: 'Datos actualizados correctamente',
-      btnOkColor: Colors.green,
-      btnOkOnPress: () {
-        Navigator.pushReplacementNamed(context, '/home'); // 🔄 Recargar Home
-      },
-    ).show();
   }
 
   Future<void> _changePassword() async {
-    setState(() => _isLoading = true);
-
     String currentPassword = _currentPasswordController.text.trim();
     String newPassword = _newPasswordController.text.trim();
 
+    // Validate empty fields
     if (currentPassword.isEmpty || newPassword.isEmpty) {
-      setState(() => _isLoading = false);
       AwesomeDialog(
         context: context,
         dialogType: DialogType.error,
@@ -108,6 +171,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ).show();
       return;
     }
+
+    // Validate new password length
+    if (newPassword.length < 6) {
+      AwesomeDialog(
+        context: context,
+        dialogType: DialogType.error,
+        animType: AnimType.bottomSlide,
+        title: 'Error',
+        desc: 'La nueva contraseña debe tener al menos 6 caracteres',
+        btnOkColor: Colors.red,
+        btnOkOnPress: () {},
+      ).show();
+      return;
+    }
+
+    setState(() => _isLoading = true);
 
     String? error = await _authService.verifyAndChangePassword(
       currentPassword,
@@ -122,7 +201,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         dialogType: DialogType.error,
         animType: AnimType.bottomSlide,
         title: 'Error',
-        desc: error,
+        desc:
+            error.contains('wrong-password')
+                ? 'La contraseña actual es incorrecta'
+                : error,
         btnOkColor: Colors.red,
         btnOkOnPress: () {},
       ).show();
@@ -134,10 +216,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: 'Éxito',
         desc: 'Contraseña actualizada correctamente',
         btnOkColor: Colors.green,
-        btnOkOnPress: () {},
+        btnOkOnPress: () {
+          _currentPasswordController.clear();
+          _newPasswordController.clear();
+        },
       ).show();
-      _currentPasswordController.clear();
-      _newPasswordController.clear();
     }
   }
 
@@ -230,10 +313,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     child: GestureDetector(
                                       onTap: _pickImage,
                                       child: CircleAvatar(
-                                        radius: 45, // Reduced from 60
+                                        radius: 45,
                                         backgroundColor: Colors.white,
                                         child: CircleAvatar(
-                                          radius: 43, // Reduced from 57
+                                          radius: 43,
                                           backgroundColor: Colors.grey[300],
                                           backgroundImage:
                                               _profileImage != null
@@ -250,7 +333,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                       _profileImageUrl == null
                                                   ? const Icon(
                                                     Icons.camera_alt,
-                                                    size: 35, // Reduced from 40
+                                                    size: 35,
                                                     color: Colors.white70,
                                                   )
                                                   : null,
@@ -258,7 +341,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 10), // Reduced from 15
+                                  if (_profileImage != null) ...[
+                                    const SizedBox(height: 10),
+                                    ElevatedButton.icon(
+                                      onPressed: _updateUserData,
+                                      icon: const Icon(
+                                        Icons.cloud_upload,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Actualizar Foto'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.white,
+                                        foregroundColor: const Color(
+                                          0xFFE0A307,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 8,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 10),
                                   Text(
                                     _nameController.text,
                                     style: const TextStyle(
@@ -412,13 +521,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 20, color: Colors.white), // Added color: Colors.white
+              Icon(
+                icon,
+                size: 20,
+                color: Colors.white,
+              ), // Added color: Colors.white
               const SizedBox(width: 8),
             ],
             Text(
               text,
               style: const TextStyle(
-                fontSize: 16, 
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white, // Added color: Colors.white
               ),

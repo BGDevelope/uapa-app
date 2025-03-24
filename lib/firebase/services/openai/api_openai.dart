@@ -7,7 +7,7 @@ Future assistentIA(
   List<String> excludedQuestions,
 ) async {
   const apiKey =
-      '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';
+      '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';
   const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
   final Map<String, dynamic> body = {

@@ -1,7 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

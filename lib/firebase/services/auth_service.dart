@@ -1,13 +1,17 @@
 import 'dart:io';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase;
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 class AuthService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final firebase.FirebaseAuth _auth = firebase.FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
+  final _supabase = supabase.Supabase.instance.client;
+
+  firebase.User? getCurrentUser() {
+    return _auth.currentUser;
+  }
 
   /// Registrar usuario en Firebase Authentication y guardar en Firestore
   Future<String?> registerUser({
@@ -54,7 +58,13 @@ class AuthService {
     required String password,
   }) async {
     try {
-      // Attempt sign in directly
+      // First check if email exists
+      bool emailExists = await isEmailRegistered(email);
+      if (!emailExists) {
+        return "El correo electrónico no está registrado en el sistema.";
+      }
+
+      // Attempt sign in
       final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
@@ -159,9 +169,6 @@ class AuthService {
   }
 
   /// Obtener usuario actual
-  User? getCurrentUser() {
-    return _auth.currentUser;
-  }
 
   /// Obtener datos del usuario desde Firestore
   Future<Map<String, dynamic>?> getUserData() async {
@@ -177,18 +184,56 @@ class AuthService {
   /// Subir imagen de perfil a Firebase Storage y obtener la URL
   Future<String?> uploadProfileImage(File imageFile) async {
     try {
-      User? user = _auth.currentUser;
-      if (user == null) return null;
+      // Check file size
+      if (await imageFile.length() > 2 * 1024 * 1024) {
+        throw Exception('La imagen es demasiado grande. Máximo 2MB permitido.');
+      }
 
-      String filePath = "profile_pictures/${user.uid}.jpg";
-      UploadTask uploadTask = _storage.ref(filePath).putFile(imageFile);
+      final user = _auth.currentUser;
+      if (user == null) throw Exception('Usuario no autenticado');
 
-      TaskSnapshot snapshot = await uploadTask;
-      String downloadUrl = await snapshot.ref.getDownloadURL();
-      return downloadUrl;
+      // Get current user data to check if they have an existing profile picture
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+      String? currentAvatarUrl = userDoc.data()?['avatarUrl'];
+
+      // If there's an existing image, delete it from Supabase
+      if (currentAvatarUrl != null) {
+        try {
+          final oldFilePath =
+              currentAvatarUrl.split('profile-pictures/').last.split('?').first;
+          await _supabase.storage.from('profile-pictures').remove([
+            'profile-pictures/$oldFilePath',
+          ]);
+        } catch (e) {
+          print("Error deleting old image: $e");
+          // Continue with upload even if delete fails
+        }
+      }
+
+      // Upload new image
+      final fileName =
+          '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final filePath = 'profile-pictures/$fileName';
+
+      await _supabase.storage
+          .from('profile-pictures')
+          .upload(
+            filePath,
+            imageFile,
+            fileOptions: supabase.FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+
+      final imageUrl =
+          '${_supabase.storage.from('profile-pictures').getPublicUrl(filePath)}?t=${DateTime.now().millisecondsSinceEpoch}';
+      return imageUrl;
+    } on supabase.StorageException catch (e) {
+      throw Exception('Error de Supabase: ${e.message}');
     } catch (e) {
-      print("Error al subir la imagen: $e");
-      return null;
+      throw Exception('Error al subir la imagen: ${e.toString()}');
     }
   }
 
@@ -324,7 +369,7 @@ class AuthService {
       await user.updatePassword(newPassword);
       return null; // Éxito
     } catch (e) {
-      return "Error al cambiar la contraseña: ${e.toString()}";
+      return "Error contraseña actual no es la correcta";
     }
   }
 
