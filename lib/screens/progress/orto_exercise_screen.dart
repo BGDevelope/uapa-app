@@ -328,7 +328,8 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
-                        value: _exerciseCompletion.where((e) => e).length / 100.0,
+                        value:
+                            _exerciseCompletion.where((e) => e).length / 100.0,
                         backgroundColor: Colors.white.withOpacity(0.1),
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFFE0A307),
@@ -372,29 +373,32 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                             horizontal: screenSize.width * 0.02,
                           ),
                           decoration: BoxDecoration(
-                            color: completed
-                                ? const Color(0xFF2ECC71).withOpacity(0.15)
-                                : unlocked
+                            color:
+                                completed
+                                    ? const Color(0xFF2ECC71).withOpacity(0.15)
+                                    : unlocked
                                     ? Colors.white.withOpacity(0.08)
                                     : Colors.white.withOpacity(0.03),
                             borderRadius: BorderRadius.circular(15),
                             border: Border.all(
-                              color: completed
-                                  ? const Color(0xFF2ECC71).withOpacity(0.3)
-                                  : unlocked
+                              color:
+                                  completed
+                                      ? const Color(0xFF2ECC71).withOpacity(0.3)
+                                      : unlocked
                                       ? Colors.white.withOpacity(0.1)
                                       : Colors.white.withOpacity(0.05),
                               width: 1,
                             ),
-                            boxShadow: unlocked
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.1),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : null,
+                            boxShadow:
+                                unlocked
+                                    ? [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.1),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                    : null,
                           ),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
@@ -407,9 +411,10 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                                   style: TextStyle(
                                     fontSize: screenSize.width * 0.045,
                                     fontWeight: FontWeight.bold,
-                                    color: completed
-                                        ? const Color(0xFF2ECC71)
-                                        : unlocked
+                                    color:
+                                        completed
+                                            ? const Color(0xFF2ECC71)
+                                            : unlocked
                                             ? Colors.white
                                             : Colors.white.withOpacity(0.3),
                                   ),
@@ -423,9 +428,10 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
                                     (starIndex) => Icon(
                                       Icons.star,
                                       size: screenSize.width * 0.035,
-                                      color: starIndex < stars
-                                          ? const Color(0xFFE0A307)
-                                          : Colors.white.withOpacity(0.1),
+                                      color:
+                                          starIndex < stars
+                                              ? const Color(0xFFE0A307)
+                                              : Colors.white.withOpacity(0.1),
                                     ),
                                   ),
                                 ),
