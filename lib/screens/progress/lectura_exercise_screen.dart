@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -21,6 +23,9 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
   late ScrollController _scrollController;
   int _nextLevel = 0;
   double lecturaProgress = 0.0;
+  int _lives = 5;
+  DateTime? _nextLifeTime;
+  Timer? _lifeTimer;
 
   @override
   void initState() {
@@ -74,6 +79,79 @@ class _LecturaExerciseScreenState extends State<LecturaExerciseScreen> {
       }
     }
     setState(() {});
+  }
+
+  Future<void> _loadLives() async {
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    DocumentSnapshot<Map<String, dynamic>> doc =
+        await FirebaseFirestore.instance
+            .collection('user_lives')
+            .doc(user.uid)
+            .get();
+
+    if (doc.exists) {
+      Map<String, dynamic> data = doc.data()!;
+      setState(() {
+        _lives = data['lives'] ?? 5;
+        if (data['nextLifeTime'] != null) {
+          _nextLifeTime = (data['nextLifeTime'] as Timestamp).toDate();
+          _startLifeTimer();
+        }
+      });
+    } else {
+      // Initialize lives if not exists
+      await FirebaseFirestore.instance
+          .collection('user_lives')
+          .doc(user.uid)
+          .set({'lives': 5, 'nextLifeTime': null});
+      setState(() {
+        _lives = 5;
+      });
+    }
+  }
+
+  void _startLifeTimer() {
+    _lifeTimer?.cancel();
+    if (_nextLifeTime != null && _lives < 5) {
+      _lifeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (_nextLifeTime!.isBefore(DateTime.now())) {
+          _regenerateLife();
+        }
+      });
+    }
+  }
+
+  Future<void> _regenerateLife() async {
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    if (_lives < 5) {
+      setState(() {
+        _lives++;
+        if (_lives < 5) {
+          _nextLifeTime = DateTime.now().add(const Duration(minutes: 20));
+        } else {
+          _nextLifeTime = null;
+        }
+      });
+
+      await FirebaseFirestore.instance
+          .collection('user_lives')
+          .doc(user.uid)
+          .set({'lives': _lives, 'nextLifeTime': _nextLifeTime});
+    }
+
+    if (_lives >= 5) {
+      _lifeTimer?.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifeTimer?.cancel();
+    super.dispose();
   }
 
   @override

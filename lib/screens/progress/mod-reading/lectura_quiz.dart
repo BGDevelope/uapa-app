@@ -91,12 +91,12 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
           if (_isValidQuestion(question)) {
             validQuestions.add(question);
             // Stop adding questions once we reach 15
-            if (validQuestions.length == 15) break;
+            if (validQuestions.length == 5) break;
           }
         }
 
         // Add validation for exactly 15 questions
-        if (validQuestions.length < 15) {
+        if (validQuestions.length < 5) {
           throw Exception(
             "Insufficient valid questions. Expected 15, got ${validQuestions.length}",
           );
@@ -213,7 +213,8 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
 
   void _startTimer() {
     _timer?.cancel();
-    _timeLeft = _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 60;
+    _timeLeft =
+        _questions[_currentQuestionIndex]["type"] == "writing" ? 120 : 60;
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -221,7 +222,7 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
         _stopWarningSound();
         return;
       }
-      
+
       setState(() {
         if (_timeLeft > 0) {
           _timeLeft--;
@@ -239,10 +240,10 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
 
   void _nextQuestion(bool correct, [String? selectedAnswer]) {
     if (!mounted) return;
-    
+
     _stopWarningSound();
     _timer?.cancel();
-    
+
     Map<String, dynamic> currentQuestion = _questions[_currentQuestionIndex];
 
     if (correct) {
@@ -760,16 +761,22 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                 setState(() {
                                   _selectedAnswer = option.toString();
                                 });
-                                Future.delayed(const Duration(milliseconds: 500), () {
-                                  bool isCorrect = option == currentQuestion["correctAnswer"];
-                                  _nextQuestion(isCorrect, option.toString());
-                                  _selectedAnswer = null;
-                                });
+                                Future.delayed(
+                                  const Duration(milliseconds: 500),
+                                  () {
+                                    bool isCorrect =
+                                        option ==
+                                        currentQuestion["correctAnswer"];
+                                    _nextQuestion(isCorrect, option.toString());
+                                    _selectedAnswer = null;
+                                  },
+                                );
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: _selectedAnswer == option.toString()
-                                    ? const Color(0xFF2ECC71)
-                                    : const Color(0xFFE0A307),
+                                backgroundColor:
+                                    _selectedAnswer == option.toString()
+                                        ? const Color(0xFF2ECC71)
+                                        : const Color(0xFFE0A307),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 16,
                                   horizontal: 24,
@@ -777,7 +784,10 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15),
                                 ),
-                                elevation: _selectedAnswer == option.toString() ? 0 : 4,
+                                elevation:
+                                    _selectedAnswer == option.toString()
+                                        ? 0
+                                        : 4,
                               ),
                               child: Row(
                                 children: [
@@ -787,9 +797,10 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
                                       style: TextStyle(
                                         fontSize: 18,
                                         color: Colors.white,
-                                        fontWeight: _selectedAnswer == option.toString()
-                                            ? FontWeight.bold
-                                            : FontWeight.w600,
+                                        fontWeight:
+                                            _selectedAnswer == option.toString()
+                                                ? FontWeight.bold
+                                                : FontWeight.w600,
                                       ),
                                       textAlign: TextAlign.center,
                                     ),

@@ -1,0 +1,4 @@
+const anthropic = new Anthropic({
+  apiKey: 'devguichardo@gmail.com', // Your API key
+});
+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

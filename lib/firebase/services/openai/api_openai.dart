@@ -1,16 +1,13 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future assistentIA(
   String command,
   String argument,
   List<String> excludedQuestions,
 ) async {
-  final apiKey = dotenv.env['OPENAI_API_KEY'] ?? '';
-  if (apiKey.isEmpty) {
-    throw Exception('OpenAI API key not found in environment variables');
-  }
+  const apiKey =
+      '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';
   const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
   final Map<String, dynamic> body = {
@@ -167,8 +164,8 @@ String getPrompt(
       ''';
     case '/readingExercise':
       return '''
-         Genera EXACTAMENTE 15 ejercicios de lectura en formato JSON válido (ni más ni menos).
-        Si no generas exactamente 15 preguntas, la respuesta será considerada inválida.
+         Genera EXACTAMENTE 5 ejercicios de lectura en formato JSON válido (ni más ni menos).
+        Si no generas exactamente 5 preguntas, la respuesta será considerada inválida.
 
         No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
 
@@ -190,6 +187,7 @@ String getPrompt(
         - Debes generar EXACTAMENTE 15 preguntas
         - Cada pregunta debe seguir el formato especificado
         - El JSON debe ser completamente válido
+        - Idioma de entrada: Español
 
         **Tipos de ejercicios a incluir**:
         - Identificación de idea principal

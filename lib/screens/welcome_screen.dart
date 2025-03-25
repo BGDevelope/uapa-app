@@ -31,130 +31,147 @@ class WelcomeScreen extends StatelessWidget {
       body: Container(
         width: size.width,
         height: size.height,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF062F44),
-              const Color(0xFF062F44),
-              const Color(0xFF062F44),
-            ],
+            colors: [Color(0xFF062F44), Color(0xFF062F44), Color(0xFF062F44)],
           ),
         ),
         child: Stack(
           children: [
             // Decorative wave shape
             Positioned(
-              top: -size.height * 0.2,
-              left: -size.width * 0.1,
-              right: -size.width * 0.1,
-              child: Container(
-                height: size.height * 0.5,
-                decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 209, 153, 11),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(size.width * 0.5),
-                    bottomRight: Radius.circular(size.width * 0.5),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Content
-            SafeArea(
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  // Logo and Title
-                  Column(
-                    children: [
-                      Container(
-                        width: size.width * 0.3,
-                        height: size.width * 0.3,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 15,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.school,
-                          size: size.width * 0.15,
-                          color: const Color.fromARGB(255, 209, 153, 11),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      ShaderMask(
-                        shaderCallback:
-                            (bounds) => LinearGradient(
-                              colors: [Colors.white, Colors.yellow.shade700],
-                            ).createShader(bounds),
-                        child: const Text(
-                          'OrtoMind',
-                          style: TextStyle(
-                            fontSize: 42,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Aprende y mejora tu ortografía',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white.withOpacity(0.8),
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(flex: 2),
-                  // Buttons
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: Column(
-                      children: [
-                        _buildButton(
-                          context,
-                          'Iniciar Sesión',
-                          Color.fromARGB(255, 209, 153, 11),
-                          Colors.white,
-                          () => Navigator.push(
-                            context,
-                            createRoute(const LoginScreen()),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _buildButton(
-                          context,
-                          'Registrarse',
-                          Colors.transparent,
-                          Colors.yellow[700]!,
-                          () => Navigator.push(
-                            context,
-                            createRoute(const RegisterScreen()),
-                          ),
-                          isBordered: true,
-                        ),
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ClipPath(
+                clipper: WaveClipper(),
+                child: Container(
+                  height: size.height * 0.4,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.fromARGB(255, 209, 153, 11),
+                        Color.fromARGB(255, 209, 153, 11),
                       ],
                     ),
                   ),
-                  const Spacer(),
-                ],
+                ),
+              ),
+            ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const SizedBox(height: 80),
+                          // Logo and Title
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: size.width * 0.30, // Reduced size
+                                height: size.width * 0.25,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.2),
+                                      blurRadius: 15,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.school,
+                                  size: size.width * 0.12,
+                                  color: const Color.fromARGB(
+                                    255,
+                                    209,
+                                    153,
+                                    11,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              ShaderMask(
+                                shaderCallback:
+                                    (bounds) => LinearGradient(
+                                      colors: [
+                                        Colors.white,
+                                        Colors.yellow.shade700,
+                                      ],
+                                    ).createShader(bounds),
+                                child: const Text(
+                                  'OrtoMind',
+                                  style: TextStyle(
+                                    fontSize: 36, // Reduced font size
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Aprende y mejora tu ortografía',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white.withOpacity(0.8),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // Buttons
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 30,
+                              vertical: 40,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildButton(
+                                  context,
+                                  'Iniciar Sesión',
+                                  const Color.fromARGB(255, 209, 153, 11),
+                                  Colors.white,
+                                  () => Navigator.push(
+                                    context,
+                                    createRoute(const LoginScreen()),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                _buildButton(
+                                  context,
+                                  'Registrarse',
+                                  Colors.transparent,
+                                  Colors.yellow[700]!,
+                                  () => Navigator.push(
+                                    context,
+                                    createRoute(const RegisterScreen()),
+                                  ),
+                                  isBordered: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -211,4 +228,37 @@ class WelcomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class WaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    var path = Path();
+    path.lineTo(0, size.height * 0.75);
+
+    var firstControlPoint = Offset(size.width * 0.25, size.height);
+    var firstEndPoint = Offset(size.width * 0.5, size.height * 0.75);
+    path.quadraticBezierTo(
+      firstControlPoint.dx,
+      firstControlPoint.dy,
+      firstEndPoint.dx,
+      firstEndPoint.dy,
+    );
+
+    var secondControlPoint = Offset(size.width * 0.75, size.height * 0.5);
+    var secondEndPoint = Offset(size.width, size.height * 0.8);
+    path.quadraticBezierTo(
+      secondControlPoint.dx,
+      secondControlPoint.dy,
+      secondEndPoint.dx,
+      secondEndPoint.dy,
+    );
+
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

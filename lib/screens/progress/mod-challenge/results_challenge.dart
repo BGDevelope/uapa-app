@@ -230,20 +230,27 @@ class ResultScreen extends StatelessWidget {
   }
 
   Widget _buildAnswerRow(String label, String answer, bool isCorrect) {
-    return Row(
+    return Wrap(
+      // Changed from Row to Wrap
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           label,
           style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14),
         ),
         const SizedBox(width: 8),
-        Text(
-          answer,
-          style: TextStyle(
-            color:
-                isCorrect ? const Color(0xFF4CAF50) : const Color(0xFFFF5252),
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          // Added Flexible
+          child: Text(
+            answer,
+            style: TextStyle(
+              color:
+                  isCorrect ? const Color(0xFF4CAF50) : const Color(0xFFFF5252),
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+            overflow: TextOverflow.ellipsis, // Added overflow handling
+            maxLines: 2, // Allow up to 2 lines
           ),
         ),
       ],
