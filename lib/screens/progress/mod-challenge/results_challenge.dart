@@ -56,15 +56,16 @@ class ResultScreen extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: Colors.white,
               letterSpacing: 0.5,
+              fontFamily: 'Lobster',
             ),
           ),
-          const SizedBox(height: 8),
           Text(
             "${score.toStringAsFixed(0)}% Completado",
             style: TextStyle(
               fontSize: 20,
               color: Colors.white.withOpacity(0.9),
               letterSpacing: 0.5,
+              fontFamily: 'Lobster',
             ),
           ),
         ],

@@ -79,15 +79,13 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: FrankRuhlLibre
-      #     fonts:
-      #       - asset: fonts/Schyler-Regular.ttf
-      #       - asset: fonts/Schyler-Italic.ttf
-      #         style: italic
-      #   - family: Trajan Pro
+    - family: Lobster
       fonts:
-        - asset: assets/fonts/FrankRuhlLibre-Regular.ttf
-        - asset: assets/fonts/FrankRuhlLibre-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/Lobster-Regular.ttf
+    # - family: FrankRuhlLibre
+    #   fonts:
+    #     - asset: assets/fonts/Lobster-Regular.ttf
+    #     # - asset: assets/fonts/FrankRuhlLibre-Bold.ttf
+    #       weight: 700
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package

@@ -37,7 +37,7 @@ class OrtoMindApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.green,
         visualDensity: VisualDensity.adaptivePlatformDensity,
-        fontFamily: 'FrankRuhlLibre',
+        fontFamily: 'Lobster',
       ),
       debugShowCheckedModeBanner: false,
 
