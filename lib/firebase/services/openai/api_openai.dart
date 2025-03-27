@@ -164,8 +164,8 @@ String getPrompt(
       ''';
     case '/readingExercise':
       return '''
-         Genera EXACTAMENTE 5 ejercicios de lectura en formato JSON válido (ni más ni menos).
-        Si no generas exactamente 5 preguntas, la respuesta será considerada inválida.
+         Genera EXACTAMENTE 15 ejercicios de lectura en formato JSON válido (ni más ni menos).
+        Si no generas exactamente 15 preguntas, la respuesta será considerada inválida.
 
         No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
 

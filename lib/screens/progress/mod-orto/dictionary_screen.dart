@@ -80,32 +80,63 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            size: 24,
-            color: Colors.white,
+        leading: Container(
+          margin: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
           ),
-          onPressed: () => Navigator.pop(context),
+          child: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              color: Colors.white,
+              size: 20,
+            ),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
-        title: const Text(
-          'Diccionario',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-            letterSpacing: 0.5,
-          ),
+        title: Column(
+          children: [
+            const Text(
+              'Diccionario',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                letterSpacing: 0.5,
+                fontFamily: 'Lobster',
+              ),
+            ),
+            Text(
+              'Busca el significado',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.white.withOpacity(0.7),
+                letterSpacing: 0.5,
+                fontFamily: 'Lobster',
+              ),
+            ),
+          ],
         ),
         centerTitle: true,
-        backgroundColor: const Color(0xFF0E3A5B),
+        backgroundColor: Colors.transparent,
         flexibleSpace: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0E3A5B), Color(0xFF082F49)],
+              colors: [
+                const Color(0xFF0E3A5B),
+                const Color(0xFF082F49).withOpacity(0.95),
+              ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
         ),
       ),
