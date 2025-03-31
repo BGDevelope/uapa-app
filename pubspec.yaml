@@ -79,9 +79,9 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: Lobster
+    - family: LobsterTwo-BoldItalic
       fonts:
-        - asset: assets/fonts/Lobster-Regular.ttf
+        - asset: assets/fonts/LobsterTwo-BoldItalic.ttf
     # - family: FrankRuhlLibre
     #   fonts:
     #     - asset: assets/fonts/Lobster-Regular.ttf

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:flutter_custom_clippers/flutter_custom_clippers.dart';
@@ -108,137 +108,206 @@ class _TestResultsScreenState extends State<TestResultsScreen> {
       backgroundColor: const Color(0xFF063B54),
       body:
           isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              )
               : Stack(
                 children: [
-                  // Onda superior con gradiente dinámico según el nivel
+                  // Top wave with dynamic gradient
                   ClipPath(
                     clipper: WaveClipperTwo(flip: true, reverse: false),
                     child: Container(
-                      height: 200,
+                      height: MediaQuery.of(context).size.height * 0.3,
                       decoration: BoxDecoration(gradient: waveGradient),
                     ),
                   ),
+                  // Bottom wave for additional design
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: ClipPath(
+                      clipper: WaveClipperOne(reverse: true),
+                      child: Container(
+                        height: 100,
+                        decoration: BoxDecoration(
+                          gradient: waveGradient.scale(0.8),
+                        ),
+                      ),
+                    ),
+                  ),
                   SafeArea(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              "¡Evaluación de Nivel, $userName!",
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        children: [
+                          // Header with user info
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.2),
                               ),
-                              textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 40),
-                            // Indicador circular del porcentaje
-                            CircularPercentIndicator(
-                              radius: 100.0,
-                              lineWidth: 15.0,
-                              animation: true,
-                              animationDuration: 1200,
-                              percent: percentage,
-                              center: Text(
-                                "${(percentage * 100).toStringAsFixed(0)}%",
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                            child: Column(
+                              children: [
+                                Text(
+                                  "¡Felicitaciones!",
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: progressColor,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black.withOpacity(0.3),
+                                        offset: const Offset(2, 2),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  userName,
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 40),
+                          // Circular progress indicator with animation
+                          Hero(
+                            tag: 'resultProgress',
+                            child: CircularPercentIndicator(
+                              radius: 120.0,
+                              lineWidth: 18.0,
+                              animation: true,
+                              animationDuration: 2000,
+                              percent: percentage,
+                              center: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    "${(percentage * 100).toStringAsFixed(0)}%",
+                                    style: TextStyle(
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.bold,
+                                      color: progressColor,
+                                    ),
+                                  ),
+                                  Text(
+                                    "Completado",
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.white.withOpacity(0.8),
+                                    ),
+                                  ),
+                                ],
                               ),
                               circularStrokeCap: CircularStrokeCap.round,
                               progressColor: progressColor,
-                              backgroundColor: Colors.white24,
+                              backgroundColor: Colors.white12,
                             ),
-                            const SizedBox(height: 30),
-                            // Tarjeta que muestra el nivel y la puntuación
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.1),
+                          ),
+                          const SizedBox(height: 40),
+                          // Level card with glass effect
+                          Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: progressColor.withOpacity(0.3),
+                                width: 2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: progressColor.withOpacity(0.1),
+                                  blurRadius: 20,
+                                  spreadRadius: 5,
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.star_rounded,
+                                      color: progressColor,
+                                      size: 32,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      "Nivel $level",
+                                      style: TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                        color: progressColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 20),
+                                LinearPercentIndicator(
+                                  lineHeight: 20.0,
+                                  percent: percentage,
+                                  barRadius: const Radius.circular(12),
+                                  backgroundColor: Colors.white12,
+                                  progressColor: progressColor,
+                                  animation: true,
+                                  animationDuration: 1500,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 0,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  "$score de $totalQuestions respuestas correctas",
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 40),
+                          // Action button
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.pushReplacementNamed(context, '/home');
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: progressColor,
+                              foregroundColor: Colors.black87,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 32,
+                                vertical: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.3),
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(2, 2),
-                                  ),
-                                ],
                               ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    "Nivel Asignado: $level",
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  LinearPercentIndicator(
-                                    lineHeight: 18.0,
-                                    percent: percentage,
-                                    barRadius: const Radius.circular(10),
-                                    backgroundColor: Colors.white24,
-                                    progressColor: progressColor,
-                                    animation: true,
-                                    animationDuration: 1000,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    "Puntuación: $score / $totalQuestions",
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                ],
+                              elevation: 8,
+                              shadowColor: progressColor.withOpacity(0.5),
+                            ),
+                            icon: const Icon(Icons.home_rounded),
+                            label: const Text(
+                              "Ir al Inicio",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 40),
-                            // Botón para volver a la página principal
-                            ElevatedButton(
-                              onPressed: () {
-                                Navigator.pushReplacementNamed(
-                                  context,
-                                  '/home',
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 32,
-                                  vertical: 14,
-                                ),
-                                backgroundColor: progressColor,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: 5,
-                              ),
-                              child: const Text(
-                                "Ir a la Página Principal",
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.black87,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 40),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

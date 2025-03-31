@@ -335,20 +335,34 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
         leading: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.white.withOpacity(0.1)),
           ),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              color: Colors.white,
+              size: 20,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        title: Text(
-          "Nivel ${widget.level}",
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 24,
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.1)),
+          ),
+          child: Text(
+            "Nivel ${widget.level}",
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 20,
+              letterSpacing: 1,
+            ),
           ),
         ),
         centerTitle: true,
@@ -369,84 +383,97 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
             children: [
               Container(
                 margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.1),
+                    color: Colors.white.withOpacity(0.15),
                     width: 1,
                   ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 child: Column(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: (_currentQuestionIndex + 1) / _questions.length,
-                        backgroundColor: Colors.white.withOpacity(0.1),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Color(0xFFE0A307),
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value:
+                              (_currentQuestionIndex + 1) / _questions.length,
+                          backgroundColor: Colors.white.withOpacity(0.1),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFFE0A307),
+                          ),
+                          minHeight: 10,
                         ),
-                        minHeight: 8,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
+                            horizontal: 16,
+                            vertical: 8,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.15),
+                            ),
                           ),
                           child: Row(
                             children: [
                               const Icon(
                                 Icons.quiz_outlined,
-                                color: Colors.white70,
-                                size: 18,
+                                color: Colors.white,
+                                size: 20,
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 "${_currentQuestionIndex + 1}/${_questions.length}",
                                 style: const TextStyle(
-                                  color: Colors.white70,
+                                  color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Container(
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
-                            vertical: 6,
+                            vertical: 8,
                           ),
                           decoration: BoxDecoration(
                             color:
                                 _timeLeft <= 10
-                                    ? Colors.red.withOpacity(0.15)
-                                    : Colors.green.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(12),
+                                    ? Colors.red.withOpacity(0.2)
+                                    : Colors.green.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(15),
                             border: Border.all(
                               color:
                                   _timeLeft <= 10
                                       ? Colors.red.withOpacity(0.3)
                                       : Colors.green.withOpacity(0.3),
-                              width: 1,
+                              width: 1.5,
                             ),
                           ),
                           child: Row(
@@ -457,7 +484,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                                     _timeLeft <= 10
                                         ? Colors.redAccent
                                         : Colors.greenAccent,
-                                size: 20,
+                                size: 22,
                               ),
                               const SizedBox(width: 8),
                               Text(
@@ -486,42 +513,42 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                   child: Column(
                     children: [
                       Container(
-                        margin: const EdgeInsets.only(top: 20),
+                        margin: const EdgeInsets.only(top: 24),
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(20),
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.1),
+                            color: Colors.white.withOpacity(0.15),
                             width: 1,
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.2),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
+                              blurRadius: 15,
+                              offset: const Offset(0, 8),
                             ),
                           ],
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(
-                            currentQuestion["question"],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
-                            ),
-                            textAlign: TextAlign.center,
+                        child: Text(
+                          currentQuestion["question"],
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            height: 1.5,
+                            letterSpacing: 0.5,
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 30),
 
                       ...currentQuestion["options"].map<Widget>((option) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          margin: const EdgeInsets.only(bottom: 16),
                           width: double.infinity,
                           child: ElevatedButton(
                             onPressed: () => _answerQuestion(option),
@@ -529,15 +556,28 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                               backgroundColor:
                                   _selectedAnswer == option
                                       ? const Color(0xFF2ECC71)
-                                      : const Color(0xFFE0A307),
+                                      : const Color.fromARGB(255, 197, 146, 4),
                               padding: const EdgeInsets.symmetric(
-                                vertical: 16,
+                                vertical: 20,
                                 horizontal: 24,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
+                                borderRadius: BorderRadius.circular(18),
+                                side: BorderSide(
+                                  color:
+                                      _selectedAnswer == option
+                                          ? Colors.white.withOpacity(0.3)
+                                          : Colors.white.withOpacity(0.15),
+                                  width: 1.5,
+                                ),
                               ),
-                              elevation: _selectedAnswer == option ? 0 : 4,
+                              elevation: _selectedAnswer == option ? 0 : 8,
+                              shadowColor:
+                                  _selectedAnswer == option
+                                      ? Colors.transparent
+                                      : const Color(
+                                        0xFFE0A307,
+                                      ).withOpacity(0.3),
                             ),
                             child: Row(
                               children: [
@@ -551,6 +591,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
                                           _selectedAnswer == option
                                               ? FontWeight.bold
                                               : FontWeight.w600,
+                                      letterSpacing: 0.5,
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
