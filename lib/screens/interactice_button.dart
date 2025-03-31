@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Un botón personalizado que usa InkWell para la animación de "ripple"
-/// y AnimatedScale para reducir ligeramente su tamaño cuando se presiona.
 class InteractiveButton extends StatefulWidget {
   final String label;
   final VoidCallback onPressed;
@@ -26,7 +24,7 @@ class _InteractiveButtonState extends State<InteractiveButton> {
     });
   }
 
-  /// Detectamos el final del toque
+  // Detectamos el final del toque
   void _onTapUp(TapUpDetails details) {
     setState(() {
       _isPressed = false;
@@ -34,7 +32,7 @@ class _InteractiveButtonState extends State<InteractiveButton> {
     widget.onPressed();
   }
 
-  /// Detectamos cuando el toque se cancela (por ejemplo, se arrastra fuera)
+  // Detectamos cuando el toque se cancela (por ejemplo, se arrastra fuera)
   void _onTapCancel() {
     setState(() {
       _isPressed = false;
@@ -44,7 +42,6 @@ class _InteractiveButtonState extends State<InteractiveButton> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      // Material para conservar el efecto de elevación y el sombreado
       color: Colors.white,
       borderRadius: BorderRadius.circular(30),
       elevation: 5,
@@ -53,7 +50,6 @@ class _InteractiveButtonState extends State<InteractiveButton> {
         onTapDown: _onTapDown,
         onTapUp: _onTapUp,
         onTapCancel: _onTapCancel,
-        // AnimatedScale ajusta el tamaño según el estado _isPressed
         child: AnimatedScale(
           scale: _isPressed ? 0.95 : 1.0,
           duration: const Duration(milliseconds: 100),

@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:uapa_app/screens/interactice_button.dart'; // Importa tu widget personalizado
 import 'login_screen.dart';
 import 'register_screen.dart';
+import 'package:flutter/material.dart';
 
 /// Función para crear una transición personalizada con animación de deslizamiento.
 Route createRoute(Widget page) {
@@ -20,7 +19,7 @@ Route createRoute(Widget page) {
   );
 }
 
-/// Pantalla de bienvenida con diseño elegante y animaciones
+// Pantalla de bienvenida con diseño elegante y animaciones
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -32,67 +31,234 @@ class WelcomeScreen extends StatelessWidget {
       body: Container(
         width: size.width,
         height: size.height,
-        color: const Color.fromARGB(255, 6, 59, 84), // Fondo azul oscuro
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF062F44), Color(0xFF062F44), Color(0xFF062F44)],
+          ),
+        ),
         child: Stack(
-          alignment: Alignment.center,
           children: [
-            // Óvalo amarillo de fondo
+            // Decorative wave shape
             Positioned(
-              top: -size.height * 0.3,
-              child: Container(
-                width: size.width * 1.5,
-                height: size.height * 0.6,
-                decoration: BoxDecoration(
-                  color: Colors.yellow[700],
-                  borderRadius: BorderRadius.circular(size.height * 0.3),
-                ),
-              ),
-            ),
-            // Texto "OrtoMind" en la parte superior
-            Positioned(
-              top: size.height * 0.1,
-              child: Text(
-                'OrtoMind',
-                style: TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  shadows: [
-                    Shadow(
-                      offset: Offset(2, 2),
-                      blurRadius: 3,
-                      color: Colors.black38,
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ClipPath(
+                clipper: WaveClipper(),
+                child: Container(
+                  height: size.height * 0.4,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.fromARGB(255, 209, 153, 11),
+                        Color.fromARGB(255, 209, 153, 11),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-            // Columna centrada con los botones
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InteractiveButton(
-                  label: 'Iniciar Sesión',
-                  onPressed: () {
-                    // Con animación personalizada:
-                    Navigator.push(context, createRoute(LoginScreen()));
-
-                    // O con rutas nombradas, sin animación personalizada:
-                    // Navigator.pushNamed(context, '/login');
-                  },
-                ),
-                const SizedBox(height: 20),
-                InteractiveButton(
-                  label: 'Registrarse',
-                  onPressed: () {
-                    Navigator.push(context, createRoute(RegisterScreen()));
-                  },
-                ),
-              ],
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const SizedBox(height: 80),
+                          // Logo and Title
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: size.width * 0.30, // Reduced size
+                                height: size.width * 0.25,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.2),
+                                      blurRadius: 15,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.school,
+                                  size: size.width * 0.12,
+                                  color: const Color.fromARGB(
+                                    255,
+                                    209,
+                                    153,
+                                    11,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              ShaderMask(
+                                shaderCallback:
+                                    (bounds) => LinearGradient(
+                                      colors: [
+                                        Colors.white,
+                                        Colors.yellow.shade700,
+                                      ],
+                                    ).createShader(bounds),
+                                child: const Text(
+                                  'OrtoMind',
+                                  style: TextStyle(
+                                    fontSize: 36, // Reduced font size
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Aprende y mejora tu ortografía',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white.withOpacity(0.8),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // Buttons
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 30,
+                              vertical: 40,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildButton(
+                                  context,
+                                  'Iniciar Sesión',
+                                  const Color.fromARGB(255, 209, 153, 11),
+                                  Colors.white,
+                                  () => Navigator.push(
+                                    context,
+                                    createRoute(const LoginScreen()),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                _buildButton(
+                                  context,
+                                  'Registrarse',
+                                  Colors.transparent,
+                                  Colors.yellow[700]!,
+                                  () => Navigator.push(
+                                    context,
+                                    createRoute(const RegisterScreen()),
+                                  ),
+                                  isBordered: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildButton(
+    BuildContext context,
+    String text,
+    Color bgColor,
+    Color textColor,
+    VoidCallback onPressed, {
+    bool isBordered = false,
+  }) {
+    return Container(
+      width: double.infinity,
+      height: 55,
+      decoration: BoxDecoration(
+        boxShadow:
+            isBordered
+                ? null
+                : [
+                  BoxShadow(
+                    color: bgColor.withOpacity(0.5),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bgColor,
+          foregroundColor: textColor,
+          elevation: isBordered ? 0 : 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side:
+                isBordered
+                    ? BorderSide(color: Colors.yellow[700]!, width: 2)
+                    : BorderSide.none,
+          ),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class WaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    var path = Path();
+    path.lineTo(0, size.height * 0.75);
+
+    var firstControlPoint = Offset(size.width * 0.25, size.height);
+    var firstEndPoint = Offset(size.width * 0.5, size.height * 0.75);
+    path.quadraticBezierTo(
+      firstControlPoint.dx,
+      firstControlPoint.dy,
+      firstEndPoint.dx,
+      firstEndPoint.dy,
+    );
+
+    var secondControlPoint = Offset(size.width * 0.75, size.height * 0.5);
+    var secondEndPoint = Offset(size.width, size.height * 0.8);
+    path.quadraticBezierTo(
+      secondControlPoint.dx,
+      secondControlPoint.dy,
+      secondEndPoint.dx,
+      secondEndPoint.dy,
+    );
+
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

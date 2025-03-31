@@ -1,7 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  /// **Método para validar los campos antes de iniciar sesión**
+  // Método para validar los campos antes de iniciar sesión
   bool _validateFields() {
     setState(() {
       _emailError =
@@ -35,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return _emailError.isEmpty && _passwordError.isEmpty;
   }
 
-  /// **Método para iniciar sesión con Firebase y redirigir según estado**
+  // Método para iniciar sesión con Firebase y redirigir según estado
   void _login() async {
     if (!_validateFields()) return;
 
@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       User? user = _authService.getCurrentUser();
       if (user != null) {
         if (!user.emailVerified) {
-          _showEmailVerificationDialog(); // 🛠 Muestra el diálogo si el correo no está verificado
+          _showEmailVerificationDialog();
         } else {
           bool hasCompletedTest = await _authService.hasUserCompletedTest(
             user.uid,
@@ -65,20 +65,22 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
     } else {
-      // 🔹 Si el error es de verificación de correo, mostrar el diálogo
-      if (error == "Debes verificar tu correo antes de iniciar sesión.") {
-        _showEmailVerificationDialog();
-      } else {
-        setState(() {
+      // Mostrar el error en la interfaz de usuario
+      setState(() {
+        if (error.contains("correo electrónico")) {
+          _emailError = error;
+          _passwordError = '';
+        } else if (error.contains("contraseña")) {
           _passwordError = error;
-        });
-      }
+          _emailError = '';
+        } else {
+          _passwordError = error;
+        }
+      });
     }
   }
 
-  /// **Mostrar diálogo para reenviar correo de verificación**
   void _showEmailVerificationDialog() {
-    // Guarda el context actual del widget, que sabemos que está montado.
     final parentContext = context;
 
     showDialog(
@@ -208,6 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               _passwordError.isNotEmpty ? _passwordError : null,
                         ),
                       ),
+
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(

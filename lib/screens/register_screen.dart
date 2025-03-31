@@ -62,14 +62,63 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return '';
   }
 
-  /// Método que registra al usuario utilizando Firebase
   void _register() async {
     if (_validateFields()) {
       setState(() {
         _isLoading = true;
       });
 
-      // Llamada al método de registro de Firebase
+      // First check if email exists
+      bool emailExists = await _authService.isEmailRegistered(
+        _emailController.text.trim(),
+      );
+
+      if (emailExists) {
+        setState(() {
+          _isLoading = false;
+        });
+
+        // Show alert dialog for existing user
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text(
+                'Usuario Existente',
+                style: TextStyle(
+                  color: Color(0xFF063B54),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: const Text(
+                'Este correo electrónico ya está registrado. Por favor, inicia sesión o utiliza otro correo.',
+                style: TextStyle(fontSize: 16),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: const Text(
+                    'Aceptar',
+                    style: TextStyle(
+                      color: Color(0xFF063B54),
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+        return;
+      }
+
+      // Continue with registration if email doesn't exist
       String? error = await _authService.registerUser(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
@@ -82,7 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
 
       if (error == null) {
-        _showVerificationSnackbar(); // Mostrar mensaje de verificación
+        _showVerificationSnackbar();
       } else {
         setState(() {
           _emailError = error;
@@ -121,49 +170,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     });
   }
-
-  /// Método que muestra el SnackBar y redirige a login después de 3 segundos
-  // void _showSuccessSnackbar() {
-  //   ScaffoldMessenger.of(context).showSnackBar(
-  //     SnackBar(
-  //       content: Row(
-  //         children: [
-  //           const Icon(
-  //             Icons.check_circle,
-  //             color: Color.fromARGB(255, 255, 255, 255),
-  //             size: 24,
-  //           ),
-  //           const SizedBox(width: 8),
-  //           const Text(
-  //             "Cuenta registrada correctamente",
-  //             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-  //           ),
-  //           const Spacer(),
-  //           GestureDetector(
-  //             onTap: () {
-  //               ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  //             },
-  //             child: const Icon(
-  //               Icons.close,
-  //               color: Color.fromARGB(255, 255, 255, 255),
-  //             ),
-  //           ),
-  //         ],
-  //       ),
-  //       backgroundColor: const Color.fromARGB(218, 14, 228, 25),
-  //       behavior: SnackBarBehavior.floating,
-  //       elevation: 6.0,
-  //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-  //       duration: const Duration(seconds: 3),
-  //     ),
-  //   );
-
-  //   Future.delayed(const Duration(seconds: 3), () {
-  //     if (mounted) {
-  //       Navigator.pop(context);
-  //     }
-  //   });
-  // }
 
   @override
   Widget build(BuildContext context) {

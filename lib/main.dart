@@ -5,6 +5,7 @@ import 'package:uapa_app/screens/home_screen.dart';
 import 'package:uapa_app/screens/login_screen.dart';
 import 'package:uapa_app/screens/welcome_screen.dart';
 import 'package:uapa_app/screens/register_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uapa_app/screens/forgot_password_screen.dart';
 import 'package:uapa_app/screens/tests/level_test_screen.dart';
 import 'package:uapa_app/screens/tests/test_results_screen.dart';
@@ -14,7 +15,16 @@ import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(OrtoMindApp());
+
+  // Initialize Supabase
+  await Supabase.initialize(
+    url: 'https://tmodopkoxtalwidjppga.supabase.co',
+    anonKey:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtb2RvcGtveHRhbHdpZGpwcGdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI3NDk5ODQsImV4cCI6MjA1ODMyNTk4NH0.QZYLorJuQHIhGSD_9r5Fqmksry0qmZDHk5UOxOJOw90',
+    // debug: false,
+  );
+
+  runApp(const OrtoMindApp());
 }
 
 class OrtoMindApp extends StatelessWidget {
@@ -27,7 +37,7 @@ class OrtoMindApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.green,
         visualDensity: VisualDensity.adaptivePlatformDensity,
-        fontFamily: 'FrankRuhlLibre',
+        fontFamily: 'Lobster',
       ),
       debugShowCheckedModeBanner: false,
 

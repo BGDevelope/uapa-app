@@ -7,7 +7,7 @@ Future assistentIA(
   List<String> excludedQuestions,
 ) async {
   const apiKey =
-      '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';
+      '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';
   const apiUrl = 'https://api.openai.com/v1/chat/completions';
 
   final Map<String, dynamic> body = {
@@ -15,7 +15,8 @@ Future assistentIA(
     "messages": [
       {
         "role": "system",
-        "content": "Eres un asistente educativo especializado en ortografía.",
+        "content":
+            "Eres un asistente educativo especializado en Lectura y ortografía.",
       },
       {
         "role": "user",
@@ -160,6 +161,81 @@ String getPrompt(
 
       ¡Asegúrate de que las preguntas sean desafiantes y fomenten el aprendizaje profundo! 
 
+      ''';
+    case '/readingExercise':
+      return '''
+         Genera EXACTAMENTE 15 ejercicios de lectura en formato JSON válido (ni más ni menos).
+        Si no generas exactamente 15 preguntas, la respuesta será considerada inválida.
+
+        No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
+
+        **Formato obligatorio del JSON**:
+        {
+          "questions": [
+            {
+              "type": "comprehension",
+              "text": "Texto para leer (párrafo corto)",
+              "question": "Pregunta sobre el texto",
+              "options": ["Opción 1", "Opción 2", "Opción 3"],
+              "correctAnswer": "Una de las opciones anteriores",
+              "explanation": "Explicación de por qué es la respuesta correcta"
+            }
+          ]
+        }
+
+        **IMPORTANTE:**
+        - Debes generar EXACTAMENTE 15 preguntas
+        - Cada pregunta debe seguir el formato especificado
+        - El JSON debe ser completamente válido
+        - Idioma de entrada: Español
+
+        **Tipos de ejercicios a incluir**:
+        - Identificación de idea principal
+        - Comprensión de detalles específicos
+        - Inferencia de significados
+        - Identificación del propósito del autor
+        - Análisis de estructura del texto
+        - Vocabulario en contexto
+
+        **Criterios por nivel**:
+        - Básico: Textos cortos con vocabulario simple y preguntas directas
+        - Intermedio: Textos más largos, vocabulario más variado, preguntas de inferencia
+        - Avanzado: Textos complejos, vocabulario avanzado, análisis crítico
+
+        **Instrucciones adicionales**:
+        - Los textos deben ser variados (narrativos, informativos, descriptivos)
+        - Adapta la dificultad al nivel: $argument
+        - Asegura que cada pregunta tenga al menos 3 opciones
+        - Las explicaciones deben ser claras y educativas
+        - Evita textos o preguntas repetitivas
+
+        **Nivel:** $argument
+        ''';
+
+    case '/audioExercise':
+      return '''
+        Genera un ejercicio de audio basado en el nivel "$argument".  
+        Debes devolver un JSON con el siguiente formato:
+
+        {
+          "audioText": "Texto que el usuario debe escuchar",
+          "audioUrl": "URL del archivo de audio",
+          "question": "Pregunta sobre el audio",
+          "options": ["Opción 1", "Opción 2", "Opción 3"],
+          "correctAnswer": "Una de las opciones anteriores"
+        }
+
+        - Si no tienes una URL de audio real, proporciona solo el campo "audioText" y dejaremos que el TTS lo convierta en audio.
+        - La pregunta debe estar relacionada con el contenido del audio.
+        - Nivel de dificultad: $argument
+      ''';
+    case '/writingExercise':
+      return '''
+      Genera un ejercicio de escritura en JSON:
+      {
+        "sentence": "Completar: El ___ está en la mesa.",
+        "correctAnswer": "libro"
+      }
       ''';
 
     default:

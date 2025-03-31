@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:lottie/lottie.dart';
 import 'package:flutter/material.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
 import 'package:uapa_app/screens/progress/mod-challenge/results_challenge.dart';
 
@@ -12,6 +14,12 @@ class DesafiosApp extends StatefulWidget {
 }
 
 class _DesafioAppState extends State<DesafiosApp> {
+  final AuthService _authService = AuthService();
+  bool _canTakeChallenge = false;
+  Duration? _timeUntilNext;
+  Timer? _countdownTimer;
+  String _timeDisplay = '';
+
   List<dynamic> data = [];
   List<String> headersData = [];
   int counter = 0;
@@ -22,18 +30,72 @@ class _DesafioAppState extends State<DesafiosApp> {
   @override
   void initState() {
     super.initState();
-    getChallenges();
+    _checkChallengeAvailability();
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
   }
 
   String decodeText(String text) {
     return utf8.decode(utf8.encode(text));
   }
 
+  Future<void> _checkChallengeAvailability() async {
+    bool canTake = await _authService.canUserTakeChallenge();
+    Duration? timeLeft = await _authService.getTimeUntilNextChallenge();
+
+    setState(() {
+      _canTakeChallenge = canTake;
+      _timeUntilNext = timeLeft;
+    });
+
+    if (!canTake && timeLeft != null) {
+      _startCountdownTimer();
+    }
+
+    if (canTake) {
+      getChallenges();
+    }
+  }
+
+  void _startCountdownTimer() {
+    _updateTimeDisplay();
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_timeUntilNext != null) {
+        if (_timeUntilNext!.inSeconds <= 0) {
+          timer.cancel();
+          _checkChallengeAvailability();
+        } else {
+          setState(() {
+            _timeUntilNext = Duration(seconds: _timeUntilNext!.inSeconds - 1);
+            _updateTimeDisplay();
+          });
+        }
+      }
+    });
+  }
+
+  void _updateTimeDisplay() {
+    if (_timeUntilNext != null) {
+      int hours = _timeUntilNext!.inHours;
+      int minutes = (_timeUntilNext!.inMinutes % 60);
+      int seconds = (_timeUntilNext!.inSeconds % 60);
+      setState(() {
+        _timeDisplay = '${hours}h ${minutes}m ${seconds}s';
+      });
+    }
+  }
+
   void getChallenges() async {
     String result = await assistentIA('/challenge', 'argument', []);
 
-    if (!mounted)
-      return; // Verifica si el widget sigue en el árbol antes de llamar a setState
+    if (!mounted) {
+      return;
+    }
 
     setState(() {
       try {
@@ -73,7 +135,11 @@ class _DesafioAppState extends State<DesafiosApp> {
         headersData = data[counter]['descripcion']?.split(':') ?? [];
       });
     } else {
-      // Ir a la pantalla de resultados
+      _authService.recordChallengeCompletion(
+        score: correctAnswers,
+        totalQuestions: totalPreguntas,
+      );
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -97,143 +163,281 @@ class _DesafioAppState extends State<DesafiosApp> {
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'Desafío del Día',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+          elevation: 0,
+          leading: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new,
+                color: Colors.white,
+                size: 20,
+              ),
+              onPressed: () => Navigator.pop(context),
             ),
           ),
-          backgroundColor: const Color(0xFF063B54),
-          centerTitle: true,
-          elevation: 5,
-        ),
-        backgroundColor: const Color(0xFF063B54),
-        body: Column(
-          children: [
-            if (data.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 16,
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      'Pregunta ${counter + 1} de $totalPreguntas',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Stack(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 500),
-                          width: MediaQuery.of(context).size.width * progress,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Colors.greenAccent, Colors.green],
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+          title: Column(
+            children: [
+              const Text(
+                'Desafío del Día',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                  fontFamily: 'Lobster',
                 ),
               ),
-
-            Expanded(
-              child:
-                  data.isEmpty || counter >= data.length
-                      ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Lottie.asset(
-                              'assets/animations/loaderChallenge.json',
-                              width: 140,
-                              height: 140,
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              "Buscando desafío...",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                      : Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            Text(
-                              headersData.isNotEmpty
-                                  ? headersData[0]
-                                  : "Sin datos",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 22,
-                                color: Colors.white,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 20),
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: Colors.blueGrey.shade900.withOpacity(
-                                  0.5,
-                                ),
-                                borderRadius: BorderRadius.circular(15),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.3),
-                                ),
-                              ),
-                              child: Text(
-                                headersData.length > 1
-                                    ? headersData[1]
-                                    : "Sin descripción",
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  color: Colors.white70,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 30),
-                            _buildOptionButton(data[counter]['options'][0]),
-                            const SizedBox(height: 10),
-                            _buildOptionButton(data[counter]['options'][1]),
-                            const SizedBox(height: 10),
-                            _buildOptionButton(data[counter]['options'][2]),
-                          ],
-                        ),
-                      ),
+              Text(
+                'Mejora tus conocimientos',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.white.withOpacity(0.7),
+                  letterSpacing: 0.5,
+                  fontFamily: 'Lobster',
+                ),
+              ),
+            ],
+          ),
+          centerTitle: true,
+          backgroundColor: Colors.transparent,
+          flexibleSpace: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFF0E3A5B),
+                  const Color(0xFF082F49).withOpacity(0.95),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
+          ),
+        ),
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF082F49),
+                const Color(0xFF0E3A5B).withOpacity(0.95),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+          child: Column(
+            children: [
+              if (data.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.1),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Pregunta ${counter + 1} de $totalPreguntas',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                              fontFamily: 'Lobster',
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE0A307).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFE0A307).withOpacity(0.3),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  color: Color(0xFFE0A307),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  "$correctAnswers pts",
+                                  style: const TextStyle(
+                                    color: Color(0xFFE0A307),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+                      Stack(
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 500),
+                            width: MediaQuery.of(context).size.width * progress,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFE0A307), Color(0xFFFFD700)],
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
 
-            Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: _buildExitButton(context),
+              Expanded(
+                child:
+                    data.isEmpty || counter >= data.length
+                        ? _buildLoadingState()
+                        : _buildQuestionContent(),
+              ),
+
+              _buildExitButton(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    if (!_canTakeChallenge && _timeUntilNext != null) {
+      return Center(
+        child: SingleChildScrollView(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 30),
+            padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 25),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(25),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0A307).withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.timer_outlined,
+                    color: const Color(0xFFE0A307).withOpacity(0.9),
+                    size: 40,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "Desafío no disponible",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    fontFamily: 'Lobster',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Próximo desafío en:",
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 16,
+                    letterSpacing: 0.3,
+                    fontFamily: 'Lobster',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _timeDisplay,
+                  style: const TextStyle(
+                    color: Color(0xFFE0A307),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
+                    fontFamily: 'Lobster',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(30),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Lottie.asset(
+              'assets/animations/loaderChallenge.json',
+              width: 140,
+              height: 140,
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              "Preparando tu desafío...",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.5,
+                fontFamily: 'Lobster',
+              ),
             ),
           ],
         ),
@@ -241,64 +445,114 @@ class _DesafioAppState extends State<DesafiosApp> {
     );
   }
 
+  Widget _buildQuestionContent() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.1),
+                width: 1,
+              ),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  headersData.isNotEmpty ? headersData[0] : "Sin datos",
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 22,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  headersData.length > 1 ? headersData[1] : "Sin descripción",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.white.withOpacity(0.9),
+                    height: 1.5,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 25),
+          ...data[counter]['options'].map<Widget>((option) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildOptionButton(option),
+            );
+          }).toList(),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOptionButton(String text) {
-    return SizedBox(
+    return Container(
       width: double.infinity,
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE0A307).withOpacity(0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: ElevatedButton(
         onPressed: () => answerQuestion(text),
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.orangeAccent,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          backgroundColor: const Color(0xFFE0A307),
+          padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(15),
           ),
-          elevation: 4,
         ),
         child: Text(
           text,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
     );
   }
 
   Widget _buildExitButton(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(
-        bottom: 40,
-        left: 16,
-        right: 16,
-      ), // 🔹 Lo subimos y lo hacemos más ancho
-      child: SizedBox(
-        width:
-            double
-                .infinity, // 🔹 Hace que el botón ocupe todo el ancho disponible
-        child: ElevatedButton(
-          onPressed: () {
-            Navigator.of(context).pop(); // 🔹 Volver al home
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color.fromARGB(255, 221, 21, 21),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(
-              vertical: 16,
-            ), // 🔹 Botón más alto
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                15,
-              ), // 🔹 Bordes más redondeados
-            ),
-            elevation: 6, // 🔹 Sombra más pronunciada
+    return Container(
+      margin: const EdgeInsets.all(20),
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: () => Navigator.pop(context),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.redAccent.withOpacity(0.8),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
           ),
-          child: const Text(
-            'ABANDONAR DESAFÍO',
-            style: TextStyle(
-              fontSize: 20, // 🔹 Fuente más grande
-              fontWeight: FontWeight.bold,
-              letterSpacing:
-                  1.2, // 🔹 Espaciado entre letras para mejor visibilidad
-            ),
+        ),
+        child: const Text(
+          'Abandonar Desafío',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+            letterSpacing: 1.2,
+            fontFamily: 'Lobster',
           ),
         ),
       ),
