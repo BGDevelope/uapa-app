@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uapa_app/firebase/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -12,7 +13,6 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final AuthService _authService = AuthService();
-
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -20,8 +20,25 @@ class _LoginScreenState extends State<LoginScreen> {
   String _passwordError = '';
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _rememberMe = false;
 
-  // Método para validar los campos antes de iniciar sesión
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedCredentials();
+  }
+
+  Future<void> _loadSavedCredentials() async {
+    final credentials = await _authService.getSavedCredentials();
+    if (credentials['email'] != null && credentials['password'] != null) {
+      setState(() {
+        _emailController.text = credentials['email']!;
+        _passwordController.text = credentials['password']!;
+        _rememberMe = credentials['rememberMe'] == 'true';
+      });
+    }
+  }
+
   bool _validateFields() {
     setState(() {
       _emailError =
@@ -35,11 +52,19 @@ class _LoginScreenState extends State<LoginScreen> {
     return _emailError.isEmpty && _passwordError.isEmpty;
   }
 
-  // Método para iniciar sesión con Firebase y redirigir según estado
   void _login() async {
     if (!_validateFields()) return;
 
     setState(() => _isLoading = true);
+
+    if (_rememberMe) {
+      await _authService.saveCredentials(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+    } else {
+      await _authService.clearCredentials();
+    }
 
     String? error = await _authService.loginUser(
       email: _emailController.text.trim(),
@@ -65,7 +90,6 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
     } else {
-      // Mostrar el error en la interfaz de usuario
       setState(() {
         if (error.contains("correo electrónico")) {
           _emailError = error;
@@ -98,16 +122,11 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             TextButton(
               onPressed: () async {
-                // Cierra el diálogo usando el context del diálogo.
                 Navigator.pop(dialogContext);
-
-                // Ejecuta la acción de reenvío.
                 String? error = await _authService.sendVerificationEmail();
 
-                // Asegúrate de que el widget esté aún montado.
                 if (!mounted) return;
 
-                // Usa el parentContext para mostrar el SnackBar.
                 if (error == null) {
                   ScaffoldMessenger.of(parentContext).showSnackBar(
                     const SnackBar(
@@ -173,12 +192,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ShaderMask(
-                        shaderCallback: (bounds) => const LinearGradient(
-                          colors: [
-                            Color(0xFF062F44),
-                            Color.fromARGB(255, 209, 153, 11),
-                          ],
-                        ).createShader(bounds),
+                        shaderCallback:
+                            (bounds) => const LinearGradient(
+                              colors: [
+                                Color(0xFF062F44),
+                                Color.fromARGB(255, 209, 153, 11),
+                              ],
+                            ).createShader(bounds),
                         child: const Text(
                           'Iniciar Sesión',
                           style: TextStyle(
@@ -190,22 +210,32 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      // Text fields remain the same but with updated decoration
                       TextField(
                         controller: _emailController,
                         decoration: InputDecoration(
                           labelText: 'Correo Electrónico',
-                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
-                          prefixIcon: const Icon(Icons.email, color: Color(0xFF062F44)),
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.email,
+                            color: Color(0xFF062F44),
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF062F44)),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF062F44),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
                           ),
-                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
                           filled: true,
                           fillColor: Colors.white,
                         ),
@@ -217,43 +247,86 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
-                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
-                          prefixIcon: const Icon(Icons.lock, color: Color(0xFF062F44)),
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.lock,
+                            color: Color(0xFF062F44),
+                          ),
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
                               color: const Color(0xFF062F44),
                             ),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            onPressed:
+                                () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF062F44)),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF062F44),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
                           ),
-                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          errorText:
+                              _passwordError.isNotEmpty ? _passwordError : null,
                           filled: true,
                           fillColor: Colors.white,
                         ),
                       ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => Navigator.pushNamed(context, '/forgotPassword'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF062F44),
-                          ),
-                          child: const Text(
-                            '¿Olvidaste tu contraseña?',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _rememberMe,
+                            onChanged: (value) {
+                              setState(() {
+                                _rememberMe = value ?? false;
+                              });
+                            },
+                            activeColor: const Color.fromARGB(
+                              255,
+                              209,
+                              153,
+                              11,
                             ),
                           ),
-                        ),
+                          const Text(
+                            'Recordarme',
+                            style: TextStyle(
+                              color: Color(0xFF062F44),
+                              fontSize: 14,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed:
+                                () => Navigator.pushNamed(
+                                  context,
+                                  '/forgotPassword',
+                                ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF062F44),
+                            ),
+                            child: const Text(
+                              '¿Olvidaste tu contraseña?',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                       Container(
@@ -262,7 +335,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: BoxDecoration(
                           boxShadow: [
                             BoxShadow(
-                              color: const Color.fromARGB(255, 209, 153, 11).withOpacity(0.5),
+                              color: const Color.fromARGB(
+                                255,
+                                209,
+                                153,
+                                11,
+                              ).withOpacity(0.5),
                               blurRadius: 10,
                               offset: const Offset(0, 5),
                             ),
@@ -271,31 +349,41 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _login,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(255, 209, 153, 11),
+                            backgroundColor: const Color.fromARGB(
+                              255,
+                              209,
+                              153,
+                              11,
+                            ),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(15),
                             ),
                             elevation: 0,
                           ),
-                          child: _isLoading
-                              ? const CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 3,
-                                )
-                              : const Text(
-                                  'Iniciar Sesión',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1,
+                          child:
+                              _isLoading
+                                  ? const CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 3,
+                                  )
+                                  : const Text(
+                                    'Iniciar Sesión',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1,
+                                    ),
                                   ),
-                                ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: _isLoading ? null : () => Navigator.pushNamed(context, '/register'),
+                        onPressed:
+                            _isLoading
+                                ? null
+                                : () =>
+                                    Navigator.pushNamed(context, '/register'),
                         style: TextButton.styleFrom(
                           foregroundColor: const Color(0xFF062F44),
                         ),
