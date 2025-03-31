@@ -58,20 +58,14 @@ class AuthService {
     required String password,
   }) async {
     try {
-      // First check if email exists
-      bool emailExists = await isEmailRegistered(email);
-      if (!emailExists) {
-        return "El correo electrónico no está registrado en el sistema.";
-      }
-
-      // Attempt sign in
+      // Attempt sign in first
       final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
 
       if (!credential.user!.emailVerified) {
-        await _auth.signOut();
+        // Don't sign out, just return the verification message
         return "Debes verificar tu correo antes de iniciar sesión.";
       }
 
