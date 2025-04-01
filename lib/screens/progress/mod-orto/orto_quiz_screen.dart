@@ -91,7 +91,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
             }).toList();
 
         // Si la IA genera menos de 15 preguntas, solicitar más
-        while (fetchedQuestions.length < 15) {
+        while (fetchedQuestions.length < 5) {
           List<String> additionalExcluded =
               fetchedQuestions.map((q) => q["question"].toString()).toList();
 
@@ -128,12 +128,12 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
               }).toList();
 
           fetchedQuestions.addAll(extraQuestions);
-          if (fetchedQuestions.length >= 15) break;
+          if (fetchedQuestions.length >= 5) break;
         }
 
         // Limitar preguntas a 15
-        if (fetchedQuestions.length > 15) {
-          fetchedQuestions = fetchedQuestions.sublist(0, 15);
+        if (fetchedQuestions.length > 5) {
+          fetchedQuestions = fetchedQuestions.sublist(0, 5);
         }
 
         // Guardar las preguntas respondidas en Firebase
@@ -242,6 +242,7 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
     _timer?.cancel();
     double finalScore = (_score / _questions.length) * 100;
     int starsEarned = _calculateStars(finalScore);
+    bool passedLevel = finalScore >= 70;
 
     List<Map<String, dynamic>> incorrectAnswers = [];
     for (int i = 0; i < _questions.length; i++) {
@@ -261,33 +262,82 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
           .collection('test_results')
           .doc(uid);
 
-      // 🔹 Obtener datos actuales para verificar las estrellas previas
       var userProgress = await userRef.get();
       Map<String, dynamic>? data = userProgress.data() as Map<String, dynamic>?;
 
       int previousStars = 0;
-      if (data != null && data.containsKey("stars")) {
-        previousStars = data["stars"][widget.level.toString()] ?? 0;
+      List<dynamic> completedLevels = [];
+      if (data != null) {
+        previousStars = data["stars"]?[widget.level.toString()] ?? 0;
+        completedLevels = data["completed_levels"] ?? [];
       }
 
-      // 🔹 Solo actualizar si la nueva calificación supera la anterior
-      if (starsEarned > previousStars) {
-        await userRef.set({
-          "completed_levels": FieldValue.arrayUnion([widget.level]),
-          "stars": {widget.level.toString(): starsEarned},
-          "ortografia_progress": widget.level / 100.0, // ✅ Guardar progreso
-        }, SetOptions(merge: true));
+      if (passedLevel) {
+        String currentLevel = data?["level"] ?? "básico";
+        String updatedLevel;
+        int totalCompletedLevels = completedLevels.length;
 
-        print("✅ Progreso actualizado a: ${widget.level / 100.0}");
-        print("✅ Se actualizaron las estrellas a $starsEarned ⭐");
+        switch (currentLevel.toLowerCase()) {
+          case "intermedio":
+            if (totalCompletedLevels >= 80) {
+              updatedLevel = "experto";
+            } else if (totalCompletedLevels >= 50) {
+              updatedLevel = "avanzado";
+            } else if (totalCompletedLevels >= 30) {
+              updatedLevel = "intermedio superior";
+            } else {
+              updatedLevel = "intermedio";
+            }
+            break;
+
+          case "avanzado":
+            if (totalCompletedLevels >= 80) {
+              updatedLevel = "experto superior";
+            } else if (totalCompletedLevels >= 50) {
+              updatedLevel = "experto";
+            } else if (totalCompletedLevels >= 30) {
+              updatedLevel = "avanzado superior";
+            } else {
+              updatedLevel = "avanzado";
+            }
+            break;
+
+          default: // básico
+            if (totalCompletedLevels >= 80) {
+              updatedLevel = "experto";
+            } else if (totalCompletedLevels >= 50) {
+              updatedLevel = "avanzado";
+            } else if (totalCompletedLevels >= 30) {
+              updatedLevel = "intermedio";
+            } else {
+              updatedLevel = "básico";
+            }
+        }
+
+        // Update Firebase if score improved or level changed
+        if (starsEarned > previousStars ||
+            (data != null && data["level"] != updatedLevel)) {
+          Map<String, dynamic> updateData = {
+            "completed_levels": FieldValue.arrayUnion([widget.level]),
+            "stars": {widget.level.toString(): starsEarned},
+            "ortografia_progress": widget.level / 100.0,
+            "level": updatedLevel,
+            "total_completed_levels": totalCompletedLevels + 1,
+          };
+
+          await userRef.set(updateData, SetOptions(merge: true));
+
+          print("✅ Progreso actualizado a: ${widget.level / 100.0}");
+          print("✅ Se actualizaron las estrellas a $starsEarned ⭐");
+          print("✅ Nivel actualizado a: $updatedLevel");
+          print("✅ Total de niveles completados: ${totalCompletedLevels + 1}");
+        }
       } else {
-        print(
-          "🔸 No se actualizaron las estrellas, manteniendo las $previousStars ⭐",
-        );
+        print("❌ No se actualizó el progreso porque no se pasó el nivel");
       }
     }
 
-    // 🔹 Navegar a la pantalla de resultados
+    // Navigate to results screen
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

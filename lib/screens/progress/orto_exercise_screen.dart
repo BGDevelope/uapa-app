@@ -62,19 +62,21 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
           for (var level in completed) {
             int levelIndex = int.tryParse(level.toString()) ?? -1;
             if (levelIndex >= 1 && levelIndex <= 100) {
-              _exerciseCompletion[levelIndex - 1] = true;
-              if (levelIndex < 100) {
-                _isUnlocked[levelIndex] =
-                    true; // ✅ Desbloquear el siguiente nivel
+              int stars = _levelStars[levelIndex] ?? 0;
+              if (stars > 0) { // Solo marcar como completado si tiene estrellas
+                _exerciseCompletion[levelIndex - 1] = true;
+                // Desbloquear el siguiente nivel solo si el actual está completado
+                if (levelIndex < 100) {
+                  _isUnlocked[levelIndex] = true;
+                }
               }
             }
           }
         }
-        // ✅ Cargar ortografia_progress
+
         if (data.containsKey("ortografia_progress")) {
           setState(() {
-            ortografiaProgress =
-                (data["ortografia_progress"] ?? 0.0).toDouble();
+            ortografiaProgress = (data["ortografia_progress"] ?? 0.0).toDouble();
           });
         }
       }
@@ -126,13 +128,14 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
     if (finalScore != null && mounted) {
       // 🔹 Asegurar que el widget sigue montado
       int stars = _calculateStars(finalScore);
-      _saveStars(index + 1, stars);
-
-      if (finalScore >= 70) {
+      
+      if (finalScore >= 70) { // Solo si pasó el nivel
+        _saveStars(index + 1, stars);
+        
         if (mounted) {
-          // 🔹 Segunda verificación antes de actualizar el estado
           setState(() {
             _exerciseCompletion[index] = true;
+            // Desbloquear siguiente nivel solo si pasó el actual
             if (index < 99) {
               _isUnlocked[index + 1] = true;
               _nextLevel = index + 1;
@@ -158,13 +161,10 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // 🔹 Obtener la cantidad de estrellas previamente obtenidas (si existen)
     int previousStars = _levelStars[level] ?? 0;
 
-    // 🔹 Solo actualizar si la nueva puntuación supera la anterior
     if (newStars > previousStars) {
-      double progress =
-          level / 100.0; // 🔹 Calcula el progreso basado en niveles completados
+      double progress = level / 100.0;
 
       print(
         "Guardando progreso en Firebase: Nivel $level, Progreso: $progress, Estrellas: $newStars",
@@ -176,24 +176,19 @@ class _OrtografiaExerciseScreenState extends State<OrtografiaExerciseScreen> {
           .set({
             "stars": {
               level.toString(): newStars,
-            }, // 🔹 Guardar nuevas estrellas solo si son mayores
-            "completed_levels": FieldValue.arrayUnion([
-              level.toString(),
-            ]), // 🔹 Registrar nivel completado
-            "ortografia_progress": progress, // 🔹 Guardar progreso general
+            },
+            "completed_levels": FieldValue.arrayUnion([level.toString()]),
+            "ortografia_progress": progress,
           }, SetOptions(merge: true));
 
       setState(() {
-        _levelStars[level] =
-            newStars; // 🔹 Actualizar el estado con las nuevas estrellas
-        _exerciseCompletion[level - 1] =
-            true; // 🔹 Marcar el nivel como completado
+        _levelStars[level] = newStars;
+        _exerciseCompletion[level - 1] = true;
         if (level < 100) {
-          _isUnlocked[level] = true; // 🔹 Desbloquear el siguiente nivel
+          _isUnlocked[level] = true;
         }
       });
 
-      // 🔹 Recargar progreso después de actualizar
       _loadUserProgress();
     } else {
       print("⏳ No se actualiza: Manteniendo las $previousStars estrellas.");

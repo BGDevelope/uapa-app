@@ -61,7 +61,7 @@ String getPrompt(
   switch (command) {
     case '/orthographyTest':
       return '''
-    Genera exactamente 15 preguntas en un formato JSON válido (ni más ni menos), sin texto adicional o delimitadores de código (no incluyas backticks).
+    Genera exactamente 5 preguntas en un formato JSON válido (ni más ni menos), sin texto adicional o delimitadores de código (no incluyas backticks).
 
     No repitas preguntas que coincidan con la siguiente lista: ${jsonEncode(excludedQuestions)}.
 

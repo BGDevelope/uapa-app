@@ -30,15 +30,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    // Ejemplo si usaras un Future (ajusta según tu implementación):
-    // _userDataFuture?.cancel();
     super.dispose();
   }
 
   Future<void> _loadUserData() async {
     var userData = await _authService.getUserData();
     if (userData != null && mounted) {
-      // <-- Verifica 'mounted'
       setState(() {
         _nameController.text = userData['name'] ?? "";
         _profileImageUrl = userData['avatarUrl'];

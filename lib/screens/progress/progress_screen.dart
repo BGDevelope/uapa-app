@@ -77,9 +77,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
       return 'No evaluado';
     }
     String cleanedLevel = level.toLowerCase().trim();
-    if (cleanedLevel == 'básico' || cleanedLevel == 'intermedio')
+
+    // Map intermediate levels to Básico
+    if (cleanedLevel == 'básico' ||
+        cleanedLevel == 'intermedio' ||
+        cleanedLevel == 'intermedio superior') {
       return 'Básico';
-    if (cleanedLevel == 'avanzado') return 'Intermedio';
+    }
+
+    // Map advanced levels to Intermedio
+    if (cleanedLevel == 'avanzado' || cleanedLevel == 'avanzado superior') {
+      return 'Intermedio';
+    }
+
+    if (cleanedLevel == 'experto' || cleanedLevel == 'experto superior') {
+      return 'Avanzado';
+    }
+
     return 'No evaluado';
   }
 
