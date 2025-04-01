@@ -69,8 +69,6 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
 
     setState(() {
       searchWord = jsonDecode(result);
-
-      // Verifica que 'examples' sea una lista antes de asignarla
       examples = (searchWord['examples'] is List) ? searchWord['examples'] : [];
 
       isLoading = false;
@@ -81,61 +79,120 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 28, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Diccionario',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+        elevation: 0,
+        leading: Container(
+          margin: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              color: Colors.white,
+              size: 20,
+            ),
+            onPressed: () => Navigator.pop(context),
           ),
         ),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF0E3A5B),
-      ),
-      backgroundColor: const Color(0xFF082F49),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+        title: Column(
           children: [
-            _buildSearchBar(),
-            const SizedBox(height: 25),
-            if (isLoading) _buildLoaderAnimation(),
-            if (!isLoading) _buildSearchResults(),
+            const Text(
+              'Diccionario',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                letterSpacing: 0.5,
+                fontFamily: 'LobsterTwo-BoldItalic',
+              ),
+            ),
+            Text(
+              'Busca el significado',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.white.withOpacity(0.7),
+                letterSpacing: 0.5,
+                fontFamily: 'LobsterTwo-BoldItalic',
+              ),
+            ),
           ],
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF0E3A5B),
+                const Color(0xFF082F49).withOpacity(0.95),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              const Color(0xFF082F49),
+              const Color(0xFF0E3A5B).withOpacity(0.95),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            children: [
+              _buildSearchBar(),
+              const SizedBox(height: 25),
+              if (isLoading) _buildLoaderAnimation(),
+              if (!isLoading) _buildSearchResults(),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  /// 🔹 Barra de búsqueda estilizada
   Widget _buildSearchBar() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: TextField(
         controller: _controller,
+        style: const TextStyle(color: Colors.white, fontSize: 16),
         decoration: InputDecoration(
           hintText: 'Buscar palabra...',
-          hintStyle: const TextStyle(color: Color.fromARGB(255, 26, 24, 24)),
+          hintStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
           border: InputBorder.none,
           suffixIcon: IconButton(
             icon: const Icon(
-              Icons.search,
-              color: Color.fromARGB(255, 163, 117, 0),
+              Icons.search_rounded,
+              color: Color(0xFFE0A307),
+              size: 28,
             ),
             onPressed: getMeaningWord,
           ),
@@ -144,24 +201,192 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
     );
   }
 
-  /// 🔹 Loader animado con Lottie (Centrado en el medio de la pantalla)
-  Widget _buildLoaderAnimation() {
-    return Expanded(
+  Widget _buildResultCard({
+    required IconData icon,
+    required String title,
+    required String content,
+  }) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0A307).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: const Color(0xFFE0A307), size: 24),
+              ),
+              const SizedBox(width: 15),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Text(
+            content,
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.white.withOpacity(0.9),
+              height: 1.5,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExamplesCard() {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0A307).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.format_quote_rounded,
+                  color: Color(0xFFE0A307),
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 15),
+              const Text(
+                "Ejemplos",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          ...examples.map((item) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0A307),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white.withOpacity(0.9),
+                        height: 1.5,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInitialState() {
+    final Size screenSize = MediaQuery.of(context).size;
+
+    return SingleChildScrollView(
       child: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center, // Centra verticalmente
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Lottie.asset(
-              'assets/animations/loading.json', // Ruta de tu animación Lottie
-              width: 120,
-              height: 120,
+            Container(
+              padding: EdgeInsets.all(screenSize.width * 0.05),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Image.asset(
+                'assets/images/dictionary.png',
+                width: screenSize.width * 0.4,
+                fit: BoxFit.contain,
+              ),
             ),
-            const SizedBox(height: 15),
-            const Text(
-              "Buscando...",
-              style: TextStyle(
-                color: Color.fromARGB(255, 255, 255, 255),
-                fontSize: 18,
+            SizedBox(height: screenSize.height * 0.03),
+            Container(
+              width: screenSize.width * 0.8,
+              padding: EdgeInsets.symmetric(
+                horizontal: screenSize.width * 0.06,
+                vertical: screenSize.height * 0.02,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.1),
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                "¿Tienes alguna duda? Busca el significado de una palabra aquí.",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: screenSize.width * 0.04,
+                  color: Colors.white,
+                  height: 1.5,
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
           ],
@@ -170,7 +395,32 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
     );
   }
 
-  /// 🔹 Contenido mostrado tras la búsqueda
+  Widget _buildLoaderAnimation() {
+    return Expanded(
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Lottie.asset(
+              'assets/animations/loading.json',
+              width: 120,
+              height: 120,
+            ),
+            const SizedBox(height: 15),
+            const Text(
+              "Buscando...",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSearchResults() {
     return Expanded(
       child:
@@ -205,111 +455,6 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
                 ),
               )
               : _buildInitialState(),
-    );
-  }
-
-  /// 🔹 Tarjeta de resultados estilizada
-  Widget _buildResultCard({
-    required IconData icon,
-    required String title,
-    required String content,
-  }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color.fromARGB(255, 47, 73, 160).withOpacity(0.1),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: const Color(0xFFE0A307), size: 28),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  content,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color.fromARGB(255, 255, 255, 255),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 🔹 Tarjeta de ejemplos estilizada
-  Widget _buildExamplesCard() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color.fromARGB(255, 47, 73, 160).withOpacity(0.1),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "Ejemplos:",
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...examples.map((item) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Text(
-                "• $item",
-                style: const TextStyle(
-                  fontSize: 18,
-                  color: Color.fromARGB(255, 255, 255, 255),
-                ),
-              ),
-            );
-          }).toList(),
-        ],
-      ),
-    );
-  }
-
-  /// 🔹 Estado inicial con imagen y mensaje de bienvenida
-  Widget _buildInitialState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset('assets/images/dictionary.png', width: 280),
-          const SizedBox(height: 20),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 25),
-            child: Text(
-              "¿Tienes alguna duda? Busca el significado de una palabra aquí.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, color: Colors.white70),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

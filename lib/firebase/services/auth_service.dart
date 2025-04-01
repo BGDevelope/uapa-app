@@ -1,13 +1,17 @@
 import 'dart:io';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase;
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 class AuthService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final firebase.FirebaseAuth _auth = firebase.FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
+  final _supabase = supabase.Supabase.instance.client;
+
+  firebase.User? getCurrentUser() {
+    return _auth.currentUser;
+  }
 
   /// Registrar usuario en Firebase Authentication y guardar en Firestore
   Future<String?> registerUser({
@@ -54,20 +58,36 @@ class AuthService {
     required String password,
   }) async {
     try {
-      UserCredential userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
+      // Attempt sign in first
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
         password: password,
       );
 
-      // Verificar si el usuario ha confirmado su correo
-      if (!userCredential.user!.emailVerified) {
-        // await _auth.signOut();
+      if (!credential.user!.emailVerified) {
+        // Don't sign out, just return the verification message
         return "Debes verificar tu correo antes de iniciar sesión.";
       }
 
-      return null; // Éxito
+      return null;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'user-not-found':
+          return "No existe una cuenta con este correo electrónico.";
+        case 'invalid-credential':
+        case 'wrong-password':
+          return "La contraseña ingresada no es correcta.";
+        case 'invalid-email':
+          return "El formato del correo electrónico no es válido.";
+        case 'user-disabled':
+          return "Esta cuenta ha sido deshabilitada.";
+        case 'too-many-requests':
+          return "Demasiados intentos fallidos. Por favor, intenta más tarde.";
+        default:
+          return "Error al iniciar sesión: ${e.message}";
+      }
     } catch (e) {
-      return e.toString(); // Retornar error si ocurre
+      return "Error inesperado al iniciar sesión.";
     }
   }
 
@@ -143,9 +163,6 @@ class AuthService {
   }
 
   /// Obtener usuario actual
-  User? getCurrentUser() {
-    return _auth.currentUser;
-  }
 
   /// Obtener datos del usuario desde Firestore
   Future<Map<String, dynamic>?> getUserData() async {
@@ -161,18 +178,56 @@ class AuthService {
   /// Subir imagen de perfil a Firebase Storage y obtener la URL
   Future<String?> uploadProfileImage(File imageFile) async {
     try {
-      User? user = _auth.currentUser;
-      if (user == null) return null;
+      // Check file size
+      if (await imageFile.length() > 2 * 1024 * 1024) {
+        throw Exception('La imagen es demasiado grande. Máximo 2MB permitido.');
+      }
 
-      String filePath = "profile_pictures/${user.uid}.jpg";
-      UploadTask uploadTask = _storage.ref(filePath).putFile(imageFile);
+      final user = _auth.currentUser;
+      if (user == null) throw Exception('Usuario no autenticado');
 
-      TaskSnapshot snapshot = await uploadTask;
-      String downloadUrl = await snapshot.ref.getDownloadURL();
-      return downloadUrl;
+      // Get current user data to check if they have an existing profile picture
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+      String? currentAvatarUrl = userDoc.data()?['avatarUrl'];
+
+      // If there's an existing image, delete it from Supabase
+      if (currentAvatarUrl != null) {
+        try {
+          final oldFilePath =
+              currentAvatarUrl.split('profile-pictures/').last.split('?').first;
+          await _supabase.storage.from('profile-pictures').remove([
+            'profile-pictures/$oldFilePath',
+          ]);
+        } catch (e) {
+          print("Error deleting old image: $e");
+          // Continue with upload even if delete fails
+        }
+      }
+
+      // Upload new image
+      final fileName =
+          '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final filePath = 'profile-pictures/$fileName';
+
+      await _supabase.storage
+          .from('profile-pictures')
+          .upload(
+            filePath,
+            imageFile,
+            fileOptions: supabase.FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+
+      final imageUrl =
+          '${_supabase.storage.from('profile-pictures').getPublicUrl(filePath)}?t=${DateTime.now().millisecondsSinceEpoch}';
+      return imageUrl;
+    } on supabase.StorageException catch (e) {
+      throw Exception('Error de Supabase: ${e.message}');
     } catch (e) {
-      print("Error al subir la imagen: $e");
-      return null;
+      throw Exception('Error al subir la imagen: ${e.toString()}');
     }
   }
 
@@ -308,7 +363,92 @@ class AuthService {
       await user.updatePassword(newPassword);
       return null; // Éxito
     } catch (e) {
-      return "Error al cambiar la contraseña: ${e.toString()}";
+      return "Error contraseña actual no es la correcta";
+    }
+  }
+
+  /// Verificar si el usuario puede realizar un nuevo desafío
+  Future<bool> canUserTakeChallenge() async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return false;
+
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+
+      if (!userDoc.exists) return true;
+
+      Map<String, dynamic>? userData = userDoc.data();
+      String? lastChallengeDate = userData?['lastChallengeDate'];
+
+      if (lastChallengeDate == null) return true;
+
+      DateTime lastChallenge = DateTime.parse(lastChallengeDate);
+      DateTime now = DateTime.now();
+
+      Duration difference = now.difference(lastChallenge);
+      return difference.inHours >= 24;
+    } catch (e) {
+      print("Error verificando disponibilidad del desafío: $e");
+      return false;
+    }
+  }
+
+  /// Registrar la finalización de un desafío
+  Future<void> recordChallengeCompletion({
+    required int score,
+    required int totalQuestions,
+  }) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return;
+
+      await _db.collection("users").doc(user.uid).update({
+        'lastChallengeDate': DateTime.now().toIso8601String(),
+        'lastChallengeScore': score,
+        'totalChallengesCompleted': FieldValue.increment(1),
+      });
+
+      // Registrar en historial de desafíos
+      await _db
+          .collection("users")
+          .doc(user.uid)
+          .collection("challengeHistory")
+          .add({
+            'date': DateTime.now().toIso8601String(),
+            'score': score,
+            'totalQuestions': totalQuestions,
+          });
+    } catch (e) {
+      print("Error registrando completación del desafío: $e");
+    }
+  }
+
+  /// Obtener tiempo restante para próximo desafío
+  Future<Duration?> getTimeUntilNextChallenge() async {
+    try {
+      User? user = _auth.currentUser;
+      if (user == null) return null;
+
+      DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _db.collection("users").doc(user.uid).get();
+
+      if (!userDoc.exists) return Duration.zero;
+
+      Map<String, dynamic>? userData = userDoc.data();
+      String? lastChallengeDate = userData?['lastChallengeDate'];
+
+      if (lastChallengeDate == null) return Duration.zero;
+
+      DateTime lastChallenge = DateTime.parse(lastChallengeDate);
+      DateTime nextAvailable = lastChallenge.add(const Duration(hours: 24));
+      DateTime now = DateTime.now();
+
+      if (now.isAfter(nextAvailable)) return Duration.zero;
+      return nextAvailable.difference(now);
+    } catch (e) {
+      print("Error obteniendo tiempo restante: $e");
+      return null;
     }
   }
 }

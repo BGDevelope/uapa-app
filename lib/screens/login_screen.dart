@@ -1,7 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  /// **Método para validar los campos antes de iniciar sesión**
+  // Método para validar los campos antes de iniciar sesión
   bool _validateFields() {
     setState(() {
       _emailError =
@@ -35,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return _emailError.isEmpty && _passwordError.isEmpty;
   }
 
-  /// **Método para iniciar sesión con Firebase y redirigir según estado**
+  // Método para iniciar sesión con Firebase y redirigir según estado
   void _login() async {
     if (!_validateFields()) return;
 
@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       User? user = _authService.getCurrentUser();
       if (user != null) {
         if (!user.emailVerified) {
-          _showEmailVerificationDialog(); // 🛠 Muestra el diálogo si el correo no está verificado
+          _showEmailVerificationDialog();
         } else {
           bool hasCompletedTest = await _authService.hasUserCompletedTest(
             user.uid,
@@ -65,20 +65,22 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
     } else {
-      // 🔹 Si el error es de verificación de correo, mostrar el diálogo
-      if (error == "Debes verificar tu correo antes de iniciar sesión.") {
-        _showEmailVerificationDialog();
-      } else {
-        setState(() {
+      // Mostrar el error en la interfaz de usuario
+      setState(() {
+        if (error.contains("correo electrónico")) {
+          _emailError = error;
+          _passwordError = '';
+        } else if (error.contains("contraseña")) {
           _passwordError = error;
-        });
-      }
+          _emailError = '';
+        } else {
+          _passwordError = error;
+        }
+      });
     }
   }
 
-  /// **Mostrar diálogo para reenviar correo de verificación**
   void _showEmailVerificationDialog() {
-    // Guarda el context actual del widget, que sabemos que está montado.
     final parentContext = context;
 
     showDialog(
@@ -132,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 6, 59, 84),
+      backgroundColor: const Color(0xFF062F44),
       body: Stack(
         children: [
           Positioned(
@@ -143,7 +145,16 @@ class _LoginScreenState extends State<LoginScreen> {
               clipper: WaveClipper(),
               child: Container(
                 height: size.height * 0.4,
-                color: const Color.fromARGB(255, 224, 163, 7),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.fromARGB(255, 209, 153, 11),
+                      Color.fromARGB(255, 209, 153, 11),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -152,33 +163,51 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                elevation: 8,
+                elevation: 12,
+                color: Colors.white.withOpacity(0.9),
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Iniciar Sesión',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Color.fromARGB(255, 6, 59, 84),
+                      ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          colors: [
+                            Color(0xFF062F44),
+                            Color.fromARGB(255, 209, 153, 11),
+                          ],
+                        ).createShader(bounds),
+                        child: const Text(
+                          'Iniciar Sesión',
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            letterSpacing: 1.5,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),
+                      // Text fields remain the same but with updated decoration
                       TextField(
                         controller: _emailController,
                         decoration: InputDecoration(
                           labelText: 'Correo Electrónico',
-                          prefixIcon: const Icon(Icons.email),
+                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
+                          prefixIcon: const Icon(Icons.email, color: Color(0xFF062F44)),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: Color(0xFF062F44)),
                           ),
-                          errorText:
-                              _emailError.isNotEmpty ? _emailError : null,
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                          ),
+                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
                         keyboardType: TextInputType.emailAddress,
                       ),
@@ -188,81 +217,93 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
-                          prefixIcon: const Icon(Icons.lock),
+                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
+                          prefixIcon: const Icon(Icons.lock, color: Color(0xFF062F44)),
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
+                              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                              color: const Color(0xFF062F44),
                             ),
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
+                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: Color(0xFF062F44)),
                           ),
-                          errorText:
-                              _passwordError.isNotEmpty ? _passwordError : null,
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                          ),
+                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
                       ),
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () {
-                            Navigator.pushNamed(context, '/forgotPassword');
-                          },
+                          onPressed: () => Navigator.pushNamed(context, '/forgotPassword'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF062F44),
+                          ),
                           child: const Text(
                             '¿Olvidaste tu contraseña?',
                             style: TextStyle(
-                              color: Color.fromARGB(255, 6, 59, 84),
                               fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      ElevatedButton(
-                        onPressed: _isLoading ? null : _login,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          backgroundColor: const Color.fromARGB(
-                            255,
-                            218,
-                            159,
-                            12,
-                          ),
-                          foregroundColor: Colors.white,
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        height: 55,
+                        decoration: BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color.fromARGB(255, 209, 153, 11).withOpacity(0.5),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
                         ),
-                        child:
-                            _isLoading
-                                ? const CircularProgressIndicator(
-                                  color: Color.fromARGB(255, 180, 133, 4),
-                                  strokeWidth: 4,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _login,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color.fromARGB(255, 209, 153, 11),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: _isLoading
+                              ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 3,
                                 )
-                                : const Text(
+                              : const Text(
                                   'Iniciar Sesión',
-                                  style: TextStyle(fontSize: 18),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1,
+                                  ),
                                 ),
+                        ),
                       ),
-                      const SizedBox(height: 0),
+                      const SizedBox(height: 16),
                       TextButton(
-                        onPressed:
-                            _isLoading
-                                ? null
-                                : () {
-                                  Navigator.pushNamed(context, '/register');
-                                },
+                        onPressed: _isLoading ? null : () => Navigator.pushNamed(context, '/register'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF062F44),
+                        ),
                         child: const Text(
                           '¿No tienes cuenta? Regístrate',
                           style: TextStyle(
-                            color: Color.fromARGB(255, 6, 59, 84),
                             fontSize: 16,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

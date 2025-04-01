@@ -5,6 +5,7 @@ import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:uapa_app/screens/progress/orto_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/lectura_exercise_screen.dart';
 import 'package:uapa_app/screens/progress/mod-orto/dictionary_screen.dart';
+import 'package:uapa_app/screens/progress/mod-challenge/challenges_screen.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({Key? key}) : super(key: key);
@@ -39,18 +40,32 @@ class _ProgressScreenState extends State<ProgressScreen> {
               .get();
 
       if (userProgress.exists) {
-        setState(() {
-          ortografiaLevel = userProgress.data()?['level'] ?? "No evaluado";
-          lecturaLevel = _mapTestLevel(ortografiaLevel);
-          ortografiaProgress =
-              (userProgress.data()?['ortografia_progress'] ?? 0.0).toDouble();
-          lecturaProgress =
-              (userProgress.data()?['lectura_progress'] ?? 0.0).toDouble();
-        });
-
-        print(
-          "📌 ortografia_progress cargado: $ortografiaProgress",
-        ); // ✅ Verifica que se carga
+        Map<String, dynamic>? data = userProgress.data();
+        // Calculate reading progress based on completed levels
+        if (data != null && data.containsKey('reading_progress')) {
+          Map<String, dynamic> readingProgress = Map<String, dynamic>.from(
+            data['reading_progress'],
+          );
+          int completedLevels =
+              readingProgress.values
+                  .where((level) => level['completed'] == true)
+                  .length;
+          setState(() {
+            lecturaProgress = completedLevels / 100.0; // Total levels is 100
+            ortografiaLevel = data['level'] ?? "No evaluado";
+            lecturaLevel = _mapTestLevel(ortografiaLevel);
+            ortografiaProgress =
+                (data['ortografia_progress'] ?? 0.0).toDouble();
+          });
+        } else {
+          setState(() {
+            lecturaProgress = 0.0;
+            ortografiaLevel = data?['level'] ?? "No evaluado";
+            lecturaLevel = _mapTestLevel(ortografiaLevel);
+            ortografiaProgress =
+                (data?['ortografia_progress'] ?? 0.0).toDouble();
+          });
+        }
       }
     }
     setState(() => isLoading = false);
@@ -111,202 +126,255 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    double totalProgress = (lecturaProgress + ortografiaProgress) / 2;
-    String motivationalMessage = _getMotivationalMessage(totalProgress);
-
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(64, 4, 64, 92),
-      body: SafeArea(
-        child:
-            isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : Column(
-                  children: [
-                    // Mensaje motivacional y barra de progreso general
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0,
-                        vertical: 20.0,
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            motivationalMessage,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 15),
-                          // Container(
-                          //   decoration: BoxDecoration(
-                          //     borderRadius: BorderRadius.circular(15),
-                          //     gradient: LinearGradient(
-                          //       colors: [
-                          //         Colors.white.withOpacity(0.1),
-                          //         Colors.white.withOpacity(0.05),
-                          //       ],
-                          //       begin: Alignment.topLeft,
-                          //       end: Alignment.bottomRight,
-                          //     ),
-                          //     boxShadow: [
-                          //       BoxShadow(
-                          //         color: Colors.black54.withOpacity(0.2),
-                          //         blurRadius: 10,
-                          //         offset: const Offset(0, 4),
-                          //       ),
-                          //     ],
-                          //     border: Border.all(
-                          //       color: Colors.white.withOpacity(0.2),
-                          //     ),
-                          //   ),
-                          //   padding: const EdgeInsets.symmetric(
-                          //     horizontal: 15,
-                          //     vertical: 12,
-                          //   ),
-                          //   child: Column(
-                          //     children: [
-                          //       ClipRRect(
-                          //         borderRadius: BorderRadius.circular(10),
-                          //         child: LinearProgressIndicator(
-                          //           value: totalProgress,
-                          //           backgroundColor: Colors.white24,
-                          //           valueColor:
-                          //               const AlwaysStoppedAnimation<Color>(
-                          //                 Color(0xFFE0A307),
-                          //               ),
-                          //           minHeight: 14,
-                          //         ),
-                          //       ),
-                          //       const SizedBox(height: 10),
-                          //       Text(
-                          //         "${(totalProgress * 100).toStringAsFixed(0)}% completado",
-                          //         style: const TextStyle(
-                          //           fontSize: 18,
-                          //           fontWeight: FontWeight.bold,
-                          //           color: Colors.white,
-                          //           shadows: [
-                          //             Shadow(
-                          //               color: Colors.black45,
-                          //               blurRadius: 5,
-                          //               offset: Offset(0, 2),
-                          //             ),
-                          //           ],
-                          //         ),
-                          //       ),
-                          //     ],
-                          //   ),
-                          // ),
-                        ],
-                      ),
-                    ),
-                    // Lista de módulos
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            _buildModuleCard(
-                              title: "Mod. Lectura",
-                              progress: lecturaProgress,
-                              level: lecturaLevel,
-                              progressKey: 'lectura_progress',
-                            ),
-                            const SizedBox(height: 20),
-                            _buildModuleCard(
-                              title: "Mod. Ortografía",
-                              progress: ortografiaProgress,
-                              level: ortografiaLevel,
-                              progressKey: 'ortografia_progress',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-                    _buildFeatureCard(
-                      title: "Diccionario",
-                      description: "Consulta términos y mejora tu vocabulario.",
-                      icon: Icons.menu_book_rounded,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DiccionarioScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    _buildFeatureCard(
-                      title: "Modo Desafío",
-                      description:
-                          "Enfrenta retos y pon a prueba tus habilidades.",
-                      icon: Icons.bolt_rounded,
-                      onTap: () {
-                        // Acción para el Modo Desafío
-                      },
-                    ),
-                    const SizedBox(height: 50),
-                  ],
-                ),
-      ),
-    );
-  }
-
-  Widget _buildFeatureCard({
-    required String title,
-    required String description,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+    Widget _buildFeatureCard({
+      required String title,
+      required String description,
+      required IconData icon,
+      required VoidCallback onTap,
+    }) {
+      return Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0E3A5B),
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              blurRadius: 6,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 40, color: const Color(0xFFE0A307)),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    const Color(0xFF0E3A5B),
+                    const Color(0xFF0E3A5B).withOpacity(0.9),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0A307).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: const Color(0xFFE0A307), size: 24),
+                  ),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          description,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.white.withOpacity(0.7),
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white.withOpacity(0.7),
-                    ),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: Colors.white.withOpacity(0.3),
+                    size: 20,
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, color: Colors.white54),
-          ],
+          ),
+        ),
+      );
+    }
+
+    double totalProgress = (lecturaProgress + ortografiaProgress) / 2;
+    String motivationalMessage = _getMotivationalMessage(totalProgress);
+
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              const Color(0xFF082F49),
+              const Color(0xFF0E3A5B).withOpacity(0.95),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child:
+              isLoading
+                  ? Center(
+                    child: CircularProgressIndicator(
+                      color: const Color(0xFFE0A307),
+                      backgroundColor: Colors.white.withOpacity(0.1),
+                    ),
+                  )
+                  : CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Container(
+                          margin: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(25),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.05),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.1),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                motivationalMessage,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  letterSpacing: 0.5,
+                                  height: 1.3,
+                                ),
+                              ),
+                              const SizedBox(height: 25),
+                              CircularPercentIndicator(
+                                radius: 70.0,
+                                lineWidth: 12.0,
+                                percent: totalProgress,
+                                center: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      "${(totalProgress * 100).toStringAsFixed(0)}%",
+                                      style: const TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFFE0A307),
+                                      ),
+                                    ),
+                                    Text(
+                                      "Progreso Total",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.white.withOpacity(0.7),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                progressColor: const Color(0xFFE0A307),
+                                backgroundColor: Colors.white.withOpacity(0.1),
+                                circularStrokeCap: CircularStrokeCap.round,
+                                animation: true,
+                                animationDuration: 1500,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            "Módulos de Aprendizaje",
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withOpacity(0.9),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SliverList(
+                        delegate: SliverChildListDelegate([
+                          _buildModuleCard(
+                            title: "Módulo de Lectura",
+                            progress: lecturaProgress,
+                            level: lecturaLevel,
+                            progressKey: 'lectura_progress',
+                            icon: Icons.menu_book_rounded,
+                          ),
+                          const SizedBox(height: 20),
+                          _buildModuleCard(
+                            title: "Módulo de Ortografía",
+                            progress: ortografiaProgress,
+                            level: ortografiaLevel,
+                            progressKey: 'ortografia_progress',
+                            icon: Icons.spellcheck_rounded,
+                          ),
+                          const SizedBox(height: 30),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 10,
+                            ),
+                            child: Text(
+                              "Herramientas Adicionales",
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withOpacity(0.9),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          _buildFeatureCard(
+                            title: "Diccionario",
+                            description:
+                                "Consulta términos y mejora tu vocabulario",
+                            icon: Icons.menu_book_rounded,
+                            onTap:
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => DiccionarioScreen(),
+                                  ),
+                                ),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildFeatureCard(
+                            title: "Modo Desafío",
+                            description: "Pon a prueba tus habilidades",
+                            icon: Icons.bolt_rounded,
+                            onTap:
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => DesafiosApp(),
+                                  ),
+                                ),
+                          ),
+                          const SizedBox(height: 30),
+                        ]),
+                      ),
+                    ],
+                  ),
         ),
       ),
     );
@@ -317,106 +385,136 @@ class _ProgressScreenState extends State<ProgressScreen> {
     required double progress,
     required String level,
     required String progressKey,
+    required IconData icon,
   }) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF0E3A5B),
-        borderRadius: BorderRadius.circular(15),
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF0E3A5B),
+            const Color(0xFF0E3A5B).withOpacity(0.9),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black38,
-            blurRadius: 6,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircularPercentIndicator(
-              radius: 50.0,
-              lineWidth: 10.0,
-              percent: progress,
-              center: Text(
-                "${(progress * 100).toStringAsFixed(0)}%",
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0A307).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
+                child: Icon(icon, color: const Color(0xFFE0A307), size: 24),
               ),
-              progressColor: const Color(0xFFE0A307),
-              backgroundColor: Colors.white24,
-              circularStrokeCap: CircularStrokeCap.round,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  Text(
-                    "Nivel $level",
-                    style: const TextStyle(fontSize: 16, color: Colors.white70),
-                  ),
-                  const SizedBox(height: 10),
-                  ElevatedButton(
-                    onPressed: () async {
-                      double? newProgress;
-                      if (title == "Mod. Lectura") {
-                        newProgress = await Navigator.push<double>(
-                          context,
-                          MaterialPageRoute(
-                            builder:
-                                (_) => LecturaExerciseScreen(
-                                  initialProgress: progress,
-                                ),
-                          ),
-                        );
-                      } else if (title == "Mod. Ortografía") {
-                        newProgress = await Navigator.push<double>(
-                          context,
-                          MaterialPageRoute(
-                            builder:
-                                (_) => OrtografiaExerciseScreen(
-                                  initialProgress: progress,
-                                ),
-                          ),
-                        );
-                      }
-                      if (newProgress != null) {
-                        await _updateProgress(progressKey, newProgress);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE0A307),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
                       ),
                     ),
-                    child: const Text(
-                      "Completar ejercicio",
+                    const SizedBox(height: 4),
+                    Text(
+                      "Nivel $level",
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: Colors.white.withOpacity(0.7),
+                        letterSpacing: 0.3,
                       ),
                     ),
+                  ],
+                ),
+              ),
+              CircularPercentIndicator(
+                radius: 25.0,
+                lineWidth: 5.0,
+                percent: progress,
+                center: Text(
+                  "${(progress * 100).toStringAsFixed(0)}%",
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFE0A307),
                   ),
-                ],
+                ),
+                progressColor: const Color(0xFFE0A307),
+                backgroundColor: Colors.white.withOpacity(0.1),
+                circularStrokeCap: CircularStrokeCap.round,
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () async {
+                double? newProgress;
+                if (title == "Módulo de Lectura") {
+                  newProgress = await Navigator.push<double>(
+                    context,
+                    MaterialPageRoute(
+                      builder:
+                          (_) =>
+                              LecturaExerciseScreen(initialProgress: progress),
+                    ),
+                  );
+                } else if (title == "Módulo de Ortografía") {
+                  newProgress = await Navigator.push<double>(
+                    context,
+                    MaterialPageRoute(
+                      builder:
+                          (_) => OrtografiaExerciseScreen(
+                            initialProgress: progress,
+                          ),
+                    ),
+                  );
+                }
+                if (newProgress != null) {
+                  await _updateProgress(progressKey, newProgress);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE0A307),
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                "Iniciar ejercicio",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -3,7 +3,10 @@ import 'package:lottie/lottie.dart';
 import 'package:flutter/material.dart';
 
 class LoadingAnimationScreen extends StatefulWidget {
-  const LoadingAnimationScreen({Key? key}) : super(key: key);
+  final String title;
+  final String subtitle;
+  const LoadingAnimationScreen({Key? key, this.title = "", this.subtitle = ""})
+    : super(key: key);
 
   @override
   _LoadingAnimationScreenState createState() => _LoadingAnimationScreenState();
@@ -64,18 +67,24 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
     return Scaffold(
       body: Stack(
         children: [
-          // Fondo con gradiente
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF063B54), Color(0xFF0A4F75)],
+                colors: [
+                  const Color(0xFF082F49),
+                  const Color(0xFF0E3A5B).withOpacity(0.95),
+                ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
             ),
           ),
 
-          // Contenedor superior con ondas
+          CustomPaint(
+            painter: BackgroundPainter(),
+            child: Container(width: double.infinity, height: double.infinity),
+          ),
+
           Positioned(
             top: 0,
             left: 0,
@@ -83,21 +92,18 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
             child: ClipPath(
               clipper: WaveClipperTop(),
               child: Container(
-                height: 180,
+                height: 200,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      Color.fromARGB(255, 233, 176, 33),
-                      Color(0xFFD4AF37),
-                    ],
+                    colors: [Color(0xFFE0A307), Color(0xFFFFD700)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                      color: const Color(0xFFE0A307).withOpacity(0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
                     ),
                   ],
                 ),
@@ -105,7 +111,6 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
             ),
           ),
 
-          // Contenedor inferior con ondas
           Positioned(
             bottom: 0,
             left: 0,
@@ -113,21 +118,18 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
             child: ClipPath(
               clipper: WaveClipperBottom(),
               child: Container(
-                height: 180,
+                height: 200,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      Color.fromARGB(255, 233, 176, 33),
-                      Color(0xFFD4AF37),
-                    ],
+                    colors: [Color(0xFFE0A307), Color(0xFFFFD700)],
                     begin: Alignment.bottomLeft,
                     end: Alignment.topRight,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, -4),
+                      color: const Color(0xFFE0A307).withOpacity(0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, -5),
                     ),
                   ],
                 ),
@@ -135,50 +137,77 @@ class _LoadingAnimationScreenState extends State<LoadingAnimationScreen>
             ),
           ),
 
-          // Contenido principal
           Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(seconds: 1),
-                  transitionBuilder: (
-                    Widget child,
-                    Animation<double> animation,
-                  ) {
-                    return FadeTransition(opacity: animation, child: child);
-                  },
-                  child: ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: Lottie.asset(
-                      _animations[_currentImageIndex],
-                      key: ValueKey(_currentImageIndex),
-                      width: 220,
-                      height: 220,
-                      fit: BoxFit.cover,
+            child: Container(
+              padding: const EdgeInsets.all(30),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(seconds: 1),
+                    transitionBuilder: (
+                      Widget child,
+                      Animation<double> animation,
+                    ) {
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                    child: ScaleTransition(
+                      scale: _scaleAnimation,
+                      child: Lottie.asset(
+                        _animations[_currentImageIndex],
+                        key: ValueKey(_currentImageIndex),
+                        width: 200,
+                        height: 200,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 30),
-                FadeTransition(
-                  opacity: _opacityAnimation,
-                  child: const Text(
-                    "Preparando preguntas...",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      shadows: [
-                        Shadow(
-                          blurRadius: 10.0,
-                          color: Colors.black26,
-                          offset: Offset(2, 2),
+                  const SizedBox(height: 30),
+
+                  // ... existing code ...
+                  FadeTransition(
+                    opacity: _opacityAnimation,
+                    child: Column(
+                      children: [
+                        Text(
+                          widget.title.isNotEmpty
+                              ? widget.title
+                              : "Preparando preguntas",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          widget.subtitle.isNotEmpty
+                              ? widget.subtitle
+                              : "Por favor, espere un momento",
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 16,
+                            letterSpacing: 0.3,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -230,4 +259,32 @@ class WaveClipperBottom extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(CustomClipper<Path> oldClipper) => false;
+}
+
+class BackgroundPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint =
+        Paint()
+          ..color = Colors.white.withOpacity(0.05)
+          ..style = PaintingStyle.fill;
+
+    final path = Path();
+
+    // Draw curved shapes
+    for (var i = 0; i < 3; i++) {
+      path.moveTo(size.width * (0.2 * i), 0);
+      path.quadraticBezierTo(
+        size.width * (0.5 + 0.2 * i),
+        size.height * 0.3,
+        size.width * (0.2 * i),
+        size.height,
+      );
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

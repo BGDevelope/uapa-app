@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/screens/densing/wave_clipper.dart';
+import 'package:uapa_app/firebase/services/auth_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -16,7 +16,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String _emailError = '';
   bool _isLoading = false;
 
-  /// Valida el formato del correo electrónico
   String _validateEmail(String email) {
     if (email.isEmpty) return 'El correo es obligatorio';
     if (!RegExp(
@@ -32,7 +31,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     print("El correo ${_emailController.text} está registrado: $exists");
   }
 
-  /// Envía la solicitud de recuperación de contraseña solo si el correo existe
   void _resetPassword() async {
     setState(() {
       _emailError = _validateEmail(_emailController.text.trim());
@@ -73,171 +71,172 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 6, 59, 84),
+      backgroundColor: const Color(0xFF062F44),
       body: Stack(
         children: [
-          // Olas superiores
           Positioned(
-            top: 0,
+            top: -size.height * 0.1,
             left: 0,
             right: 0,
             child: ClipPath(
               clipper: WaveClipper(),
               child: Container(
-                height: size.height * 0.4,
+                height: size.height * 0.5,
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      Color.fromARGB(255, 224, 163, 7),
-                      Color.fromARGB(255, 250, 190, 60),
-                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
+                    colors: [
+                      Color.fromARGB(255, 235, 172, 12),
+                      Color.fromARGB(255, 209, 153, 11),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-
-          // Contenido principal
           Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Card(
-                elevation: 12,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [
-                        Colors.white,
-                        Color.fromARGB(255, 240, 240, 240),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
+                elevation: 16,
+                color: Colors.white.withOpacity(0.95),
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ShaderMask(
+                        shaderCallback:
+                            (bounds) => const LinearGradient(
+                              colors: [
+                                Color(0xFF062F44),
+                                Color.fromARGB(255, 209, 153, 11),
+                              ],
+                              stops: [0.3, 0.7],
+                            ).createShader(bounds),
+                        child: const Text(
                           'Recuperar Contraseña',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey.shade800,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
                           ),
                         ),
-                        const SizedBox(height: 24),
-
-                        // Campo de correo
-                        TextField(
-                          controller: _emailController,
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: Colors.white,
-                            labelText: 'Correo Electrónico',
-                            labelStyle: TextStyle(color: Colors.grey.shade800),
-                            prefixIcon: Icon(
-                              Icons.email,
-                              color: Colors.grey.shade800,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                            errorText:
-                                _emailError.isNotEmpty ? _emailError : null,
+                      ),
+                      const SizedBox(height: 32),
+                      TextField(
+                        controller: _emailController,
+                        decoration: InputDecoration(
+                          labelText: 'Correo Electrónico',
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.8),
+                            fontWeight: FontWeight.w500,
                           ),
-                          keyboardType: TextInputType.emailAddress,
+                          prefixIcon: const Icon(
+                            Icons.email_outlined,
+                            color: Color(0xFF062F44),
+                            size: 22,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: BorderSide(
+                              color: const Color(0xFF062F44).withOpacity(0.3),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: BorderSide(
+                              color: const Color(0xFF062F44).withOpacity(0.3),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
+                          ),
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
-
-                        // Enlace de "Iniciar sesión" alineado a la derecha
-                        const SizedBox(height: 0),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TextButton(
-                              onPressed:
-                                  _isLoading
-                                      ? null
-                                      : () {
-                                        Navigator.pop(context);
-                                      },
-                              child: Text(
-                                'Iniciar sesión',
-                                style: TextStyle(
-                                  color: const Color.fromARGB(255, 6, 59, 84),
-                                  fontSize: 14,
-                                ),
-                              ),
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed:
+                            _isLoading ? null : () => Navigator.pop(context),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF062F44),
+                        ),
+                        child: const Text(
+                          'Iniciar sesión',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Container(
+                        width: double.infinity,
+                        height: 55,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color.fromARGB(
+                                255,
+                                209,
+                                153,
+                                11,
+                              ).withOpacity(0.4),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                              spreadRadius: 2,
                             ),
                           ],
                         ),
-
-                        const SizedBox(height: 0),
-
-                        // Botón de enviar
-                        ElevatedButton(
+                        child: ElevatedButton(
                           onPressed: _isLoading ? null : _resetPassword,
                           style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 5,
-                            backgroundColor: Colors.transparent,
-                            shadowColor: const Color.fromARGB(
+                            backgroundColor: const Color.fromARGB(
                               255,
-                              218,
-                              159,
-                              12,
+                              209,
+                              153,
+                              11,
                             ),
-                            padding: EdgeInsets.zero,
-                          ).copyWith(
-                            foregroundColor: MaterialStateProperty.all(
-                              Colors.white,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
                             ),
-                            padding: MaterialStateProperty.all(EdgeInsets.zero),
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [
-                                  Color.fromARGB(255, 218, 159, 12),
-                                  Color.fromARGB(255, 232, 178, 45),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Container(
-                              alignment: Alignment.center,
-                              constraints: const BoxConstraints(minHeight: 50),
-                              child:
-                                  _isLoading
-                                      ? const CircularProgressIndicator(
-                                        color: Color.fromARGB(255, 180, 133, 4),
-                                        strokeWidth: 4,
-                                      )
-                                      : const Text(
-                                        'Enviar Correo',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                            ),
-                          ),
+                          child:
+                              _isLoading
+                                  ? const CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 3,
+                                  )
+                                  : const Text(
+                                    'Enviar Correo',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1,
+                                    ),
+                                  ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
