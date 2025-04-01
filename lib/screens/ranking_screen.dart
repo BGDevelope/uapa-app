@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:uapa_app/loaders/loading_animation.dart';
-import 'package:uapa_app/firebase/services/auth_service.dart';
-import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uapa_app/loaders/loading_animation.dart';
+import 'package:percent_indicator/linear_percent_indicator.dart';
 
 class RankingScreen extends StatefulWidget {
   const RankingScreen({Key? key}) : super(key: key);
@@ -21,25 +20,26 @@ class _RankingScreenState extends State<RankingScreen> {
     _loadRankingData();
   }
 
-  /// Carga los datos del ranking desde Firebase
   Future<void> _loadRankingData() async {
     try {
-      // Consulta a Firestore ordenada por score descendente
       QuerySnapshot querySnapshot =
           await FirebaseFirestore.instance
               .collection('test_results')
               .orderBy('score', descending: true)
               .get();
 
-      // Mapea los documentos a una lista de Map
-      List<Map<String, dynamic>> fetchedRanking =
+      List<Map<String, dynamic>> filteredRanking =
           querySnapshot.docs
               .map((doc) => doc.data() as Map<String, dynamic>)
+              .where((item) {
+                final level = item['level']?.toString().toLowerCase() ?? '';
+                return level == 'avanzado' || level == 'intermedio';
+              })
               .toList();
 
       if (mounted) {
         setState(() {
-          rankingData = fetchedRanking;
+          rankingData = filteredRanking;
           _isLoading = false;
         });
       }
@@ -53,15 +53,14 @@ class _RankingScreenState extends State<RankingScreen> {
     }
   }
 
-  /// Obtiene el color según el nivel
   Color _getProgressColor(String level) {
     switch (level.toLowerCase()) {
-      case 'básico':
-        return Colors.redAccent;
+      case 'basico':
+        return const Color.fromARGB(255, 155, 7, 7);
       case 'intermedio':
-        return const Color.fromARGB(255, 25, 181, 209);
+        return const Color(0xFF19B5D1);
       case 'avanzado':
-        return Colors.amber;
+        return const Color.fromARGB(255, 248, 170, 52);
       default:
         return Colors.greenAccent;
     }
@@ -77,6 +76,7 @@ class _RankingScreenState extends State<RankingScreen> {
         ),
       );
     }
+
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -98,36 +98,7 @@ class _RankingScreenState extends State<RankingScreen> {
                   child: Column(
                     children: [
                       _buildHeader(),
-                      if (rankingData.isEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(top: 40),
-                          padding: const EdgeInsets.all(30),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.05),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.1),
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.emoji_events_outlined,
-                                size: 60,
-                                color: Colors.white.withOpacity(0.5),
-                              ),
-                              const SizedBox(height: 20),
-                              Text(
-                                "No hay datos disponibles",
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  color: Colors.white.withOpacity(0.7),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      if (rankingData.isEmpty) _buildEmptyState(),
                     ],
                   ),
                 ),
@@ -139,9 +110,40 @@ class _RankingScreenState extends State<RankingScreen> {
                     childCount: rankingData.length,
                   ),
                 ),
+              SliverPadding(padding: const EdgeInsets.only(bottom: 20)),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      margin: const EdgeInsets.only(top: 40),
+      padding: const EdgeInsets.all(30),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.emoji_events_outlined,
+            size: 60,
+            color: Colors.white.withOpacity(0.5),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            "No hay datos disponibles",
+            style: TextStyle(
+              fontSize: 20,
+              color: Colors.white.withOpacity(0.7),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -151,7 +153,7 @@ class _RankingScreenState extends State<RankingScreen> {
       padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFE0A307), Color.fromARGB(255, 208, 178, 7)],
+          colors: [Color(0xFFE0A307), Color(0xFF5E4802)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -174,6 +176,13 @@ class _RankingScreenState extends State<RankingScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
                   shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: const Icon(
                   Icons.emoji_events_rounded,
@@ -189,18 +198,32 @@ class _RankingScreenState extends State<RankingScreen> {
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                   letterSpacing: 0.5,
+                  shadows: [
+                    Shadow(
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                      color: Color.fromARGB(130, 0, 0, 0),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 15),
           Text(
-            "Todos los estudiantes que completaron el test",
+            "Usuarios Destacados",
             style: TextStyle(
               fontSize: 16,
               color: Colors.white.withOpacity(0.9),
               fontWeight: FontWeight.w900,
               letterSpacing: 0.3,
+              shadows: const [
+                Shadow(
+                  offset: Offset(0, 1),
+                  blurRadius: 2,
+                  color: Color.fromARGB(100, 0, 0, 0),
+                ),
+              ],
             ),
           ),
         ],
@@ -214,20 +237,32 @@ class _RankingScreenState extends State<RankingScreen> {
     final totalQuestions = item['totalQuestions'] ?? 1;
     final percentage = totalQuestions > 0 ? score / totalQuestions : 0.0;
     final Color progressColor = _getProgressColor(item['level'] ?? 'básico');
+    final isTopThree = index < 3;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            const Color(0xFF0E3A5B).withOpacity(0.9),
-            const Color(0xFF0E3A5B).withOpacity(0.7),
-          ],
+          colors:
+              isTopThree
+                  ? [
+                    const Color(0xFF1A4971).withOpacity(0.95),
+                    const Color(0xFF1A4971).withOpacity(0.85),
+                  ]
+                  : [
+                    const Color(0xFF0E3A5B).withOpacity(0.9),
+                    const Color(0xFF0E3A5B).withOpacity(0.7),
+                  ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(
+          color:
+              isTopThree
+                  ? Colors.white.withOpacity(0.2)
+                  : Colors.white.withOpacity(0.1),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2),
@@ -250,11 +285,21 @@ class _RankingScreenState extends State<RankingScreen> {
                     children: [
                       Text(
                         item['name'] ?? 'Usuario desconocido',
-                        style: const TextStyle(
-                          fontSize: 18,
+                        style: TextStyle(
+                          fontSize: isTopThree ? 20 : 18,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                           letterSpacing: 0.5,
+                          shadows:
+                              isTopThree
+                                  ? const [
+                                    Shadow(
+                                      offset: Offset(0, 1),
+                                      blurRadius: 2,
+                                      color: Color.fromARGB(100, 0, 0, 0),
+                                    ),
+                                  ]
+                                  : null,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -265,8 +310,11 @@ class _RankingScreenState extends State<RankingScreen> {
                             i < (percentage * 5).round()
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
-                            color: const Color(0xFFE0A307),
-                            size: 20,
+                            color:
+                                isTopThree
+                                    ? const Color.fromARGB(255, 233, 200, 14)
+                                    : const Color(0xFFE0A307),
+                            size: isTopThree ? 24 : 20,
                           ),
                         ),
                       ),
@@ -279,15 +327,29 @@ class _RankingScreenState extends State<RankingScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: progressColor.withOpacity(0.1),
+                    color: progressColor.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: progressColor.withOpacity(0.3)),
+                    border: Border.all(
+                      color: progressColor.withOpacity(0.4),
+                      width: isTopThree ? 2 : 1,
+                    ),
+                    boxShadow:
+                        isTopThree
+                            ? [
+                              BoxShadow(
+                                color: progressColor.withOpacity(0.2),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                            : null,
                   ),
                   child: Text(
                     item['level'] ?? 'N/A',
                     style: TextStyle(
                       color: progressColor,
                       fontWeight: FontWeight.w600,
+                      fontSize: isTopThree ? 16 : 14,
                     ),
                   ),
                 ),
@@ -295,7 +357,7 @@ class _RankingScreenState extends State<RankingScreen> {
             ),
             const SizedBox(height: 15),
             LinearPercentIndicator(
-              lineHeight: 8,
+              lineHeight: isTopThree ? 10 : 8,
               percent: percentage,
               backgroundColor: Colors.white.withOpacity(0.1),
               progressColor: progressColor,
@@ -304,19 +366,58 @@ class _RankingScreenState extends State<RankingScreen> {
               animationDuration: 1000,
               padding: EdgeInsets.zero,
             ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  "$score/$totalQuestions puntos",
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                    letterSpacing: 0.3,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: progressColor.withOpacity(0.3)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        color: progressColor,
+                        size: isTopThree ? 22 : 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Puntuación",
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.9),
+                          fontSize: isTopThree ? 15 : 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  Row(
+                    children: [
+                      Text(
+                        "$score/$totalQuestions",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: isTopThree ? 16 : 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "(${(percentage * 100).toInt()}%)",
+                        style: TextStyle(
+                          color: progressColor,
+                          fontSize: isTopThree ? 15 : 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
