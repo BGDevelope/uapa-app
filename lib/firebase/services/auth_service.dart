@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -9,11 +10,38 @@ class AuthService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final _supabase = supabase.Supabase.instance.client;
 
+  // Métodos para Remember Me
+  Future<void> saveCredentials(String email, String password) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('remember_email', email);
+    await prefs.setString('remember_password', password);
+    await prefs.setBool('remember_me', true);
+  }
+
+  Future<void> clearCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('remember_email');
+    await prefs.remove('remember_password');
+    await prefs.setBool('remember_me', false);
+  }
+
+  Future<Map<String, String?>> getSavedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString('remember_email');
+    final password = prefs.getString('remember_password');
+    final rememberMe = prefs.getBool('remember_me') ?? false;
+
+    return {
+      'email': rememberMe ? email : null,
+      'password': rememberMe ? password : null,
+      'rememberMe': rememberMe.toString(),
+    };
+  }
+
   firebase.User? getCurrentUser() {
     return _auth.currentUser;
   }
 
-  /// Registrar usuario en Firebase Authentication y guardar en Firestore
   Future<String?> registerUser({
     required String name,
     required String email,
@@ -21,17 +49,13 @@ class AuthService {
     required String userLevel,
   }) async {
     try {
-      // Crear usuario en Firebase Authentication
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(email: email, password: password);
 
-      // Enviar verificación de correo
       await userCredential.user!.sendEmailVerification();
 
-      // Obtener el UID del usuario creado
       String uid = userCredential.user!.uid;
 
-      // Crear objeto de usuario para Firestore
       Map<String, dynamic> userData = {
         "uid": uid,
         "name": name,
@@ -43,29 +67,25 @@ class AuthService {
         "updatedAt": DateTime.now().toIso8601String(),
       };
 
-      // Guardar en Firestore (colección 'users', documento con UID)
       await _db.collection("users").doc(uid).set(userData);
 
-      return null; // Éxito
+      return null;
     } catch (e) {
-      return e.toString(); // Retornar error si ocurre
+      return e.toString();
     }
   }
 
-  /// Iniciar sesión solo si el correo está verificado
   Future<String?> loginUser({
     required String email,
     required String password,
   }) async {
     try {
-      // Attempt sign in first
       final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
 
       if (!credential.user!.emailVerified) {
-        // Don't sign out, just return the verification message
         return "Debes verificar tu correo antes de iniciar sesión.";
       }
 
@@ -91,7 +111,6 @@ class AuthService {
     }
   }
 
-  /// Verificar si el usuario ya ha completado el test
   Future<bool> hasUserCompletedTest(String uid) async {
     try {
       DocumentSnapshot userDoc = await _db.collection("users").doc(uid).get();
@@ -105,7 +124,6 @@ class AuthService {
     }
   }
 
-  /// Guardar el nivel del usuario en Firestore tras completar el test
   Future<void> updateUserLevel(String uid, String level) async {
     try {
       await _db.collection("users").doc(uid).update({
@@ -132,8 +150,6 @@ class AuthService {
 
       for (var doc in rankingSnapshot.docs) {
         Map<String, dynamic> data = doc.data();
-
-        // Obtener el nombre desde "users" en caso de ser necesario
         String uid = doc.id;
         DocumentSnapshot<Map<String, dynamic>> userDoc =
             await _db.collection("users").doc(uid).get();
@@ -162,9 +178,6 @@ class AuthService {
     return null;
   }
 
-  /// Obtener usuario actual
-
-  /// Obtener datos del usuario desde Firestore
   Future<Map<String, dynamic>?> getUserData() async {
     User? user = _auth.currentUser;
     if (user != null) {
@@ -175,10 +188,8 @@ class AuthService {
     return null;
   }
 
-  /// Subir imagen de perfil a Firebase Storage y obtener la URL
   Future<String?> uploadProfileImage(File imageFile) async {
     try {
-      // Check file size
       if (await imageFile.length() > 2 * 1024 * 1024) {
         throw Exception('La imagen es demasiado grande. Máximo 2MB permitido.');
       }
@@ -186,12 +197,10 @@ class AuthService {
       final user = _auth.currentUser;
       if (user == null) throw Exception('Usuario no autenticado');
 
-      // Get current user data to check if they have an existing profile picture
       DocumentSnapshot<Map<String, dynamic>> userDoc =
           await _db.collection("users").doc(user.uid).get();
       String? currentAvatarUrl = userDoc.data()?['avatarUrl'];
 
-      // If there's an existing image, delete it from Supabase
       if (currentAvatarUrl != null) {
         try {
           final oldFilePath =
@@ -201,11 +210,9 @@ class AuthService {
           ]);
         } catch (e) {
           print("Error deleting old image: $e");
-          // Continue with upload even if delete fails
         }
       }
 
-      // Upload new image
       final fileName =
           '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final filePath = 'profile-pictures/$fileName';
@@ -231,7 +238,6 @@ class AuthService {
     }
   }
 
-  /// Actualizar datos del usuario (nombre, imagen de perfil)
   Future<void> updateUserProfile({
     required String name,
     String? imageUrl,
@@ -249,10 +255,8 @@ class AuthService {
         updateData["avatarUrl"] = imageUrl;
       }
 
-      // Actualizar el nombre en la colección "users"
       await _db.collection("users").doc(user.uid).update(updateData);
 
-      // También actualizar en la colección "test_results"
       DocumentSnapshot testDoc =
           await _db.collection("test_results").doc(user.uid).get();
 
@@ -269,7 +273,6 @@ class AuthService {
     }
   }
 
-  /// Cambiar la contraseña del usuario
   Future<String?> updateUserPassword(String newPassword) async {
     try {
       User? user = _auth.currentUser;
@@ -282,18 +285,17 @@ class AuthService {
     }
   }
 
-  /// Cerrar sesión
   Future<void> logout() async {
     await _auth.signOut();
+    await clearCredentials();
   }
 
-  /// Reenviar correo de verificación
   Future<String?> sendVerificationEmail() async {
     try {
       User? user = _auth.currentUser;
       if (user != null && !user.emailVerified) {
         await user.sendEmailVerification();
-        return null; // Éxito
+        return null;
       }
       return "El usuario ya ha verificado su correo o no está autenticado.";
     } catch (e) {
@@ -301,15 +303,10 @@ class AuthService {
     }
   }
 
-  /// Verifica si el correo está registrado en Firebase Authentication
   Future<bool> isEmailRegistered(String email) async {
     try {
-      String trimmedEmail =
-          email
-              .trim()
-              .toLowerCase(); // Convertir a minúsculas y quitar espacios
+      String trimmedEmail = email.trim().toLowerCase();
 
-      // Buscar en Firestore
       var userQuery =
           await _db
               .collection("users")
@@ -317,10 +314,9 @@ class AuthService {
               .get();
 
       if (userQuery.docs.isNotEmpty) {
-        return true; // Si existe en Firestore, está registrado
+        return true;
       }
 
-      // Si no está en Firestore, verificar en Firebase Authentication
       var signInMethods = await _auth.fetchSignInMethodsForEmail(trimmedEmail);
       return signInMethods.isNotEmpty;
     } catch (e) {
@@ -337,7 +333,7 @@ class AuthService {
 
     try {
       await _auth.sendPasswordResetEmail(email: email);
-      return null; // Éxito
+      return null;
     } catch (e) {
       return e.toString();
     }
@@ -356,18 +352,14 @@ class AuthService {
         password: currentPassword,
       );
 
-      // Reautenticamos al usuario antes de cambiar la contraseña
       await user.reauthenticateWithCredential(credential);
-
-      // Si la autenticación es exitosa, cambiamos la contraseña
       await user.updatePassword(newPassword);
-      return null; // Éxito
+      return null;
     } catch (e) {
       return "Error contraseña actual no es la correcta";
     }
   }
 
-  /// Verificar si el usuario puede realizar un nuevo desafío
   Future<bool> canUserTakeChallenge() async {
     try {
       User? user = _auth.currentUser;
@@ -394,7 +386,6 @@ class AuthService {
     }
   }
 
-  /// Registrar la finalización de un desafío
   Future<void> recordChallengeCompletion({
     required int score,
     required int totalQuestions,
@@ -409,7 +400,6 @@ class AuthService {
         'totalChallengesCompleted': FieldValue.increment(1),
       });
 
-      // Registrar en historial de desafíos
       await _db
           .collection("users")
           .doc(user.uid)
@@ -424,7 +414,6 @@ class AuthService {
     }
   }
 
-  /// Obtener tiempo restante para próximo desafío
   Future<Duration?> getTimeUntilNextChallenge() async {
     try {
       User? user = _auth.currentUser;

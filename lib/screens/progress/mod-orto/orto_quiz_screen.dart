@@ -165,11 +165,8 @@ class _OrtografiaQuizScreenState extends State<OrtografiaQuizScreen> {
           if (!mounted) return;
           setState(() {
             _isLoading = false;
-            // Aquí podrías asignar una variable de estado para mostrar un mensaje de error en pantalla
           });
-          // Opcional: mostrar un diálogo o SnackBar al usuario informando del error
         } else {
-          // Esperar un tiempo antes de reintentar (por ejemplo, 2 segundos)
           await Future.delayed(const Duration(seconds: 2));
         }
       }
