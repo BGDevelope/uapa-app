@@ -30,8 +30,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    // Ejemplo si usaras un Future (ajusta según tu implementación):
-    // _userDataFuture?.cancel();
     super.dispose();
   }
 
@@ -55,6 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     try {
       final ImagePicker picker = ImagePicker();
+      //Definir tamaño de la imagen
       final XFile? image = await picker.pickImage(
         source: ImageSource.gallery,
         maxWidth: 512,
@@ -128,6 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       await _authService.updateUserProfile(name: name, imageUrl: imageUrl);
 
+      // Si mostrata la alerta existo
       if (mounted) {
         AwesomeDialog(
           context: context,
@@ -190,7 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ).show();
       return;
     }
-
+    // Mostrar el spinnee
     setState(() => _isLoading = true);
 
     String? error = await _authService.verifyAndChangePassword(

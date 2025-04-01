@@ -188,6 +188,7 @@ class AuthService {
     return null;
   }
 
+  // Actualizar Imagen de perfil
   Future<String?> uploadProfileImage(File imageFile) async {
     try {
       if (await imageFile.length() > 2 * 1024 * 1024) {
@@ -238,6 +239,7 @@ class AuthService {
     }
   }
 
+  //Actualizar Información Personal
   Future<void> updateUserProfile({
     required String name,
     String? imageUrl,
@@ -273,6 +275,7 @@ class AuthService {
     }
   }
 
+  //Actualizar password
   Future<String?> updateUserPassword(String newPassword) async {
     try {
       User? user = _auth.currentUser;
