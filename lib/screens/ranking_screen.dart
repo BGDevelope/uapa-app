@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uapa_app/loaders/loading_animation.dart';
 import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:percent_indicator/linear_percent_indicator.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class RankingScreen extends StatefulWidget {
   const RankingScreen({Key? key}) : super(key: key);
@@ -20,27 +21,39 @@ class _RankingScreenState extends State<RankingScreen> {
     _loadRankingData();
   }
 
-  /// 🔹 Carga los datos del ranking desde Firebase
-  /// 🔹 Carga los datos del ranking desde Firebase
+  /// Carga los datos del ranking desde Firebase
   Future<void> _loadRankingData() async {
-    final authService = AuthService();
-    List<Map<String, dynamic>> fetchedRanking = await authService.getRanking();
+    try {
+      // Consulta a Firestore ordenada por score descendente
+      QuerySnapshot querySnapshot =
+          await FirebaseFirestore.instance
+              .collection('test_results')
+              .orderBy('score', descending: true)
+              .get();
 
-    // 🔹 Filtrar los datos eliminando los que tienen nivel "básico"
-    List<Map<String, dynamic>> filteredRanking =
-        fetchedRanking
-            .where((item) => item['level']?.toLowerCase() != 'básico')
-            .toList();
+      // Mapea los documentos a una lista de Map
+      List<Map<String, dynamic>> fetchedRanking =
+          querySnapshot.docs
+              .map((doc) => doc.data() as Map<String, dynamic>)
+              .toList();
 
-    if (mounted) {
-      setState(() {
-        rankingData = filteredRanking;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          rankingData = fetchedRanking;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print("Error loading ranking: $e");
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
-  /// 🔹 Obtiene el color según el nivel
+  /// Obtiene el color según el nivel
   Color _getProgressColor(String level) {
     switch (level.toLowerCase()) {
       case 'básico':
@@ -182,7 +195,7 @@ class _RankingScreenState extends State<RankingScreen> {
           ),
           const SizedBox(height: 15),
           Text(
-            "Los mejores estudiantes",
+            "Todos los estudiantes que completaron el test",
             style: TextStyle(
               fontSize: 16,
               color: Colors.white.withOpacity(0.9),
@@ -197,10 +210,10 @@ class _RankingScreenState extends State<RankingScreen> {
 
   Widget _buildRankingItem(int index) {
     final item = rankingData[index];
-    final score = item['score'];
-    final totalQuestions = item['totalQuestions'];
-    final percentage = score / totalQuestions;
-    final Color progressColor = _getProgressColor(item['level']);
+    final score = item['score'] ?? 0;
+    final totalQuestions = item['totalQuestions'] ?? 1;
+    final percentage = totalQuestions > 0 ? score / totalQuestions : 0.0;
+    final Color progressColor = _getProgressColor(item['level'] ?? 'básico');
 
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
@@ -236,7 +249,7 @@ class _RankingScreenState extends State<RankingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item['name'] ?? 'Usuario',
+                        item['name'] ?? 'Usuario desconocido',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -271,7 +284,7 @@ class _RankingScreenState extends State<RankingScreen> {
                     border: Border.all(color: progressColor.withOpacity(0.3)),
                   ),
                   child: Text(
-                    item['level'],
+                    item['level'] ?? 'N/A',
                     style: TextStyle(
                       color: progressColor,
                       fontWeight: FontWeight.w600,
