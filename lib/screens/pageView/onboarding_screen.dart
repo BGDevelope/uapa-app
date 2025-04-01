@@ -149,7 +149,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                             (bounds) => LinearGradient(
                                               colors: [
                                                 Colors.white,
-                                                Colors.yellow.shade700,
+                                                const Color.fromARGB(
+                                                  255,
+                                                  218,
+                                                  158,
+                                                  8,
+                                                ),
                                               ],
                                             ).createShader(bounds),
                                         child: Text(
@@ -243,7 +248,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               }
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.yellow.shade700,
+                              backgroundColor: const Color.fromARGB(
+                                255,
+                                196,
+                                142,
+                                5,
+                              ),
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               minimumSize: const Size(double.infinity, 50),
@@ -251,9 +261,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               elevation: 8,
-                              shadowColor: Colors.yellow.shade700.withOpacity(
-                                0.5,
-                              ),
+                              shadowColor: const Color.fromARGB(
+                                255,
+                                211,
+                                154,
+                                9,
+                              ).withOpacity(0.5),
                             ),
                             child: Text(
                               currentIndex == onboardingData.length - 1
