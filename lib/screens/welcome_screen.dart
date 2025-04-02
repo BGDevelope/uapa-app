@@ -79,10 +79,20 @@ class WelcomeScreen extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                width: size.width * 0.30, // Reduced size
-                                height: size.width * 0.25,
+                                width: size.width * 0.30,
+                                height:
+                                    size.width *
+                                    0.30, // Made height equal to width for perfect circle
+                                padding: const EdgeInsets.all(
+                                  15,
+                                ), // Added padding for better logo display
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: const Color.fromARGB(
+                                    228,
+                                    255,
+                                    255,
+                                    255,
+                                  ),
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
@@ -92,14 +102,13 @@ class WelcomeScreen extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                child: Icon(
-                                  Icons.school,
-                                  size: size.width * 0.12,
-                                  color: const Color.fromARGB(
-                                    255,
-                                    209,
-                                    153,
-                                    11,
+                                child: ClipOval(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(5),
+                                    child: Image.asset(
+                                      'assets/images/logo-5.png',
+                                      fit: BoxFit.contain,
+                                    ),
                                   ),
                                 ),
                               ),

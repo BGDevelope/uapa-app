@@ -56,7 +56,7 @@ class ResultScreen extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: Colors.white,
               letterSpacing: 0.5,
-              fontFamily: 'Lobster',
+              fontFamily: 'LobsterTwo-BoldItalic',
             ),
           ),
           Text(
@@ -65,7 +65,7 @@ class ResultScreen extends StatelessWidget {
               fontSize: 20,
               color: Colors.white.withOpacity(0.9),
               letterSpacing: 0.5,
-              fontFamily: 'Lobster',
+              fontFamily: 'LobsterTwo-BoldItalic',
             ),
           ),
         ],
