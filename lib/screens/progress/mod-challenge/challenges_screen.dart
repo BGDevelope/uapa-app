@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:uapa_app/firebase/services/auth_service.dart';
 import 'package:uapa_app/firebase/services/openai/api_openai.dart';
 import 'package:uapa_app/screens/progress/mod-challenge/results_challenge.dart';
+import 'package:uapa_app/screens/progress/mod-challenge/challenge_preview_screen.dart';
 
 class DesafiosApp extends StatefulWidget {
   const DesafiosApp({super.key});
@@ -429,14 +430,34 @@ class _DesafioAppState extends State<DesafiosApp> {
               height: 140,
             ),
             const SizedBox(height: 20),
-            const Text(
-              "Preparando tu desafío...",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.5,
-                fontFamily: 'LobsterTwo-BoldItalic',
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ChallengePreviewScreen(),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE0A307),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 30,
+                  vertical: 15,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+              child: const Text(
+                "Comenzar Desafío",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                  fontFamily: 'LobsterTwo-BoldItalic',
+                ),
               ),
             ),
           ],
