@@ -284,44 +284,56 @@ class _LoginScreenState extends State<LoginScreen> {
                           fillColor: Colors.white,
                         ),
                       ),
+                      // Replace the existing Row with this updated version
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Checkbox(
-                            value: _rememberMe,
-                            onChanged: (value) {
-                              setState(() {
-                                _rememberMe = value ?? false;
-                              });
-                            },
-                            activeColor: const Color.fromARGB(
-                              255,
-                              209,
-                              153,
-                              11,
-                            ),
-                          ),
-                          const Text(
-                            'Recordarme',
-                            style: TextStyle(
-                              color: Color(0xFF062F44),
-                              fontSize: 14,
-                            ),
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed:
-                                () => Navigator.pushNamed(
-                                  context,
-                                  '/forgotPassword',
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Checkbox(
+                                value: _rememberMe,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _rememberMe = value ?? false;
+                                  });
+                                },
+                                activeColor: const Color.fromARGB(
+                                  255,
+                                  209,
+                                  153,
+                                  11,
                                 ),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF062F44),
-                            ),
-                            child: const Text(
-                              '¿Olvidaste tu contraseña?',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
+                              ),
+                              const Text(
+                                'Recordarme',
+                                style: TextStyle(
+                                  color: Color(0xFF062F44),
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Flexible(
+                            child: TextButton(
+                              onPressed:
+                                  () => Navigator.pushNamed(
+                                    context,
+                                    '/forgotPassword',
+                                  ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF062F44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                              ),
+                              child: const Text(
+                                '¿Olvidaste tu contraseña?',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),

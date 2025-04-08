@@ -104,7 +104,7 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
                 letterSpacing: 0.5,
-                fontFamily: 'LobsterTwo-BoldItalic',
+                fontFamily: 'Sigmar-Regular',
               ),
             ),
             Text(
@@ -113,7 +113,7 @@ class _DiccionarioScreenState extends State<DiccionarioScreen> {
                 fontSize: 14,
                 color: Colors.white.withOpacity(0.7),
                 letterSpacing: 0.5,
-                fontFamily: 'LobsterTwo-BoldItalic',
+                fontFamily: 'Sigmar-Regular',
               ),
             ),
           ],

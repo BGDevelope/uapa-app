@@ -39,7 +39,17 @@ class OrtoMindApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.green,
         visualDensity: VisualDensity.adaptivePlatformDensity,
-        fontFamily: 'LobsterTwo-BoldItalic',
+        fontFamily: 'Sigmar-Regular',
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(fontSize: 14),
+          bodyMedium: TextStyle(fontSize: 12),
+          titleLarge: TextStyle(fontSize: 18),
+          titleMedium: TextStyle(fontSize: 16),
+          titleSmall: TextStyle(fontSize: 14),
+          labelLarge: TextStyle(fontSize: 14),
+          labelMedium: TextStyle(fontSize: 12),
+          labelSmall: TextStyle(fontSize: 10),
+        ),
       ),
       debugShowCheckedModeBanner: false,
 

@@ -91,12 +91,12 @@ class _LecturaQuizScreenState extends State<LecturaQuizScreen> {
           if (_isValidQuestion(question)) {
             validQuestions.add(question);
             // Stop adding questions once we reach 15
-            if (validQuestions.length == 5) break;
+            if (validQuestions.length == 15) break;
           }
         }
 
         // Add validation for exactly 15 questions
-        if (validQuestions.length < 5) {
+        if (validQuestions.length < 15) {
           throw Exception(
             "Insufficient valid questions. Expected 15, got ${validQuestions.length}",
           );
