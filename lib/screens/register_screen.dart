@@ -10,6 +10,10 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  // Add these variables at the top with other state variables
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
   // Instanciación del servicio de autenticación de Firebase
   final AuthService _authService = AuthService();
 
@@ -215,12 +219,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ShaderMask(
-                        shaderCallback: (bounds) => const LinearGradient(
-                          colors: [
-                            Color(0xFF062F44),
-                            Color.fromARGB(255, 209, 153, 11),
-                          ],
-                        ).createShader(bounds),
+                        shaderCallback:
+                            (bounds) => const LinearGradient(
+                              colors: [
+                                Color(0xFF062F44),
+                                Color.fromARGB(255, 209, 153, 11),
+                              ],
+                            ).createShader(bounds),
                         child: const Text(
                           'Registro',
                           style: TextStyle(
@@ -236,15 +241,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _nameController,
                         decoration: InputDecoration(
                           labelText: 'Nombre Completo',
-                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
-                          prefixIcon: const Icon(Icons.person, color: Color(0xFF062F44)),
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.person,
+                            color: Color(0xFF062F44),
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF062F44)),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF062F44),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
                           ),
                           errorText: _nameError.isNotEmpty ? _nameError : null,
                           filled: true,
@@ -257,17 +272,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _emailController,
                         decoration: InputDecoration(
                           labelText: 'Correo Electrónico',
-                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
-                          prefixIcon: const Icon(Icons.email, color: Color(0xFF062F44)),
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.email,
+                            color: Color(0xFF062F44),
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF062F44)),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF062F44),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
                           ),
-                          errorText: _emailError.isNotEmpty ? _emailError : null,
+                          errorText:
+                              _emailError.isNotEmpty ? _emailError : null,
                           filled: true,
                           fillColor: Colors.white,
                         ),
@@ -279,21 +305,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _passwordController,
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
-                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
-                          prefixIcon: const Icon(Icons.lock, color: Color(0xFF062F44)),
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.lock,
+                            color: Color(0xFF062F44),
+                          ),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: const Color(0xFF062F44),
+                            ),
+                            onPressed:
+                                () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF062F44)),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF062F44),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
                           ),
-                          errorText: _passwordError.isNotEmpty ? _passwordError : null,
+                          errorText:
+                              _passwordError.isNotEmpty ? _passwordError : null,
                           filled: true,
                           fillColor: Colors.white,
                         ),
-                        obscureText: true,
+                        obscureText: _obscurePassword,
                         onChanged: (value) => _validateFields(),
                       ),
                       const SizedBox(height: 16),
@@ -301,21 +350,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _confirmPasswordController,
                         decoration: InputDecoration(
                           labelText: 'Confirmar Contraseña',
-                          labelStyle: TextStyle(color: const Color(0xFF062F44).withOpacity(0.7)),
-                          prefixIcon: const Icon(Icons.lock, color: Color(0xFF062F44)),
+                          labelStyle: TextStyle(
+                            color: const Color(0xFF062F44).withOpacity(0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.lock,
+                            color: Color(0xFF062F44),
+                          ),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscureConfirmPassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: const Color(0xFF062F44),
+                            ),
+                            onPressed:
+                                () => setState(
+                                  () =>
+                                      _obscureConfirmPassword =
+                                          !_obscureConfirmPassword,
+                                ),
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFF062F44)),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF062F44),
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color.fromARGB(255, 209, 153, 11), width: 2),
+                            borderSide: const BorderSide(
+                              color: Color.fromARGB(255, 209, 153, 11),
+                              width: 2,
+                            ),
                           ),
-                          errorText: _confirmPasswordError.isNotEmpty ? _confirmPasswordError : null,
+                          errorText:
+                              _confirmPasswordError.isNotEmpty
+                                  ? _confirmPasswordError
+                                  : null,
                           filled: true,
                           fillColor: Colors.white,
                         ),
-                        obscureText: true,
+                        obscureText: _obscureConfirmPassword,
                         onChanged: (value) => _validateFields(),
                       ),
                       const SizedBox(height: 24),
@@ -325,7 +401,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: BoxDecoration(
                           boxShadow: [
                             BoxShadow(
-                              color: const Color.fromARGB(255, 209, 153, 11).withOpacity(0.5),
+                              color: const Color.fromARGB(
+                                255,
+                                209,
+                                153,
+                                11,
+                              ).withOpacity(0.5),
                               blurRadius: 10,
                               offset: const Offset(0, 5),
                             ),
@@ -334,31 +415,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _register,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(255, 209, 153, 11),
+                            backgroundColor: const Color.fromARGB(
+                              255,
+                              209,
+                              153,
+                              11,
+                            ),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(15),
                             ),
                             elevation: 0,
                           ),
-                          child: _isLoading
-                              ? const CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 3,
-                                )
-                              : const Text(
-                                  'Registrarse',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1,
+                          child:
+                              _isLoading
+                                  ? const CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 3,
+                                  )
+                                  : const Text(
+                                    'Registrarse',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1,
+                                    ),
                                   ),
-                                ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: _isLoading ? null : () => Navigator.pop(context),
+                        onPressed:
+                            _isLoading ? null : () => Navigator.pop(context),
                         style: TextButton.styleFrom(
                           foregroundColor: const Color(0xFF062F44),
                         ),
